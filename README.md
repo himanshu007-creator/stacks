@@ -2,6 +2,13 @@
 
 > **Turn any documentation site into a single Relate graph your coding agent can walk — offline, over MCP.**
 
+[![Live demo](https://img.shields.io/badge/demo-live-ff6a1f?style=flat-square&logo=vercel&logoColor=white)](https://stacks-do-relate.vercel.app/app)
+[![Devpost](https://img.shields.io/badge/Devpost-Stacks-003E54?style=flat-square&logo=devpost&logoColor=white)](https://devpost.com/software/stacks-4py97m)
+[![Demo video](https://img.shields.io/badge/YouTube-2--min%20demo-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/cyI-wuKrxkQ)
+[![Built on Relate](https://img.shields.io/badge/built%20on-Relate%20%C3%97%20Neo4j-018bff?style=flat-square&logo=neo4j&logoColor=white)](https://relate.devpost.com)
+[![MCP server](https://img.shields.io/badge/MCP-server-6E56CF?style=flat-square)](#3-serve-the-graph-to-an-agent-over-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3fb950?style=flat-square)](#license)
+
 Your coding agent is confidently wrong. It learned from last year's docs, so it reaches for a
 method that's been renamed or a setting that's been deprecated — and you find out at runtime.
 
@@ -10,7 +17,9 @@ pages, sections and symbols linked by their **prerequisites, caveats and depreca
 connects over **MCP** and answers by *walking those links* — finding what keyword search misses
 and citing the current docs instead of guessing from stale training data.
 
-Built for the **Relate by Neo4j** hackathon. 🎬 *90-second demo:* submitted on Devpost (screen capture of the live app).
+Built for the **Relate by Neo4j** hackathon.
+
+**[▶ Live demo](https://stacks-do-relate.vercel.app/app)** · **[2-minute video](https://youtu.be/cyI-wuKrxkQ)** · **[Devpost](https://devpost.com/software/stacks-4py97m)** · **[GitHub](https://github.com/himanshu007-creator/stacks)**
 
 ---
 
