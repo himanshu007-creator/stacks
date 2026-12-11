@@ -20,6 +20,8 @@
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.83.2",
     "@relate/relate-wasm": "^1.6.0",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "astro": "^4.16.0",
     "cytoscape": "^3.35.0"
   },
