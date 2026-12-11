@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="404 — signal lost" description="That page is not in the graph." path="/404" noindex={true}>
+  <section class="nf wrap">
+    <div class="nf__box lframe full">
+      <div class="readout"><span class="id">ERR_404</span> · track lost · x:— y:—</div>
+      <h1 class="nf__code mono">404</h1>
+      <p class="nf__msg">No node at this path. The section you followed isn’t in the graph.</p>
+      <div class="nf__cta">
+        <a class="btn btn--primary" href="/">back to start</a>
+        <a class="btn" href="/packs">browse packs</a>
+      </div>
+    </div>
+  </section>
+  <style>
+    .nf { min-height: 60vh; display: grid; place-items: center; padding-block: var(--s-9); }
+    .nf__box { max-width: 480px; width: 100%; display: grid; gap: var(--s-4); }
+    .nf__code { font-size: 5rem; line-height: 1; color: var(--accent); }
+    .nf__msg { color: var(--muted); }
+    .nf__cta { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+  </style>
+</Base>

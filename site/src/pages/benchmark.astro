@@ -1,0 +1,138 @@
+---
+import Base from "../layouts/Base.astro";
+import ProofStrip from "../components/ProofStrip.astro";
+import bench from "../data/benchmark.json";
+const site = Astro.site?.toString().replace(/\/$/, "") || "http://localhost:4321";
+const all = (bench as any)["All packs"] || {};
+const packs = Object.entries(bench as Record<string, any>).filter(([k]) => k.startsWith("Pack: ")).map(([k, v]) => ({ name: k.replace("Pack: ", ""), d: v }));
+const pct = (x: number) => Math.round((x || 0) * 100);
+const lift8 = (all.multi?.b8 ?? 0) - (all.multi?.a8 ?? 0);
+const rows8 = [
+  { lab: "all questions", kw: all.all?.a8 ?? 0, gr: all.all?.b8 ?? 0, note: "" },
+  { lab: "single-hop", kw: all.single?.a8 ?? 0, gr: all.single?.b8 ?? 0, note: "a wash — the graph doesn't hurt" },
+  { lab: "multi-hop", kw: all.multi?.a8 ?? 0, gr: all.multi?.b8 ?? 0, hero: true, note: "where the graph earns its keep" },
+];
+const jsonld = [
+  { "@context": "https://schema.org", "@type": "TechArticle",
+    headline: "Stacks benchmark: graph expansion vs keyword-only retrieval",
+    datePublished: "2026-12-08", dateModified: new Date().toISOString().slice(0, 10),
+    author: { "@type": "Person", name: "himanshu007-creator" }, url: site + "/benchmark/" },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Stacks", item: site + "/" },
+    { "@type": "ListItem", position: 2, name: "Benchmark", item: site + "/benchmark/" }] },
+];
+const cell = (t: any, k: string, f: string) => (t[k] ? t[k][f].toFixed(2) : "—");
+---
+<Base title="Benchmark — Stacks" description="Graph expansion vs keyword-only retrieval: recall of gold doc sections, split by single and multi-hop questions. Reproducible with no API key."
+      path="/benchmark" jsonld={jsonld}>
+  <section class="section wrap prose">
+    <nav class="crumbs readout"><a href="/">home</a> / <span class="id">benchmark</span></nav>
+    <p class="eyebrow">benchmark</p>
+    <h1>Does the graph actually help?</h1>
+    <p class="lede">Yes — on <strong>multi-hop</strong> questions. One graph hop lifts recall@8 to <strong class="accent">{(all.multi?.b8 ?? 0).toFixed(2)}</strong> from <strong>{(all.multi?.a8 ?? 0).toFixed(2)}</strong> keyword-only (+{pct(lift8)} pts). On single-hop it's a wash by design. 152 questions generated from the real pack sections — reported as measured, not tuned.</p>
+
+    <div class="bk">
+      <div class="bk__t bk__t--hero"><div class="bk__v">{(all.multi?.b8 ?? 0).toFixed(2)}</div><div class="bk__l">multi-hop recall@8 · graph</div><div class="bk__s readout">+{pct(lift8)} pts vs {(all.multi?.a8 ?? 0).toFixed(2)} keyword</div></div>
+      <div class="bk__t"><div class="bk__v">{(all.all?.b8 ?? 0).toFixed(2)}</div><div class="bk__l">all questions recall@8</div><div class="bk__s readout">vs {(all.all?.a8 ?? 0).toFixed(2)} keyword</div></div>
+      <div class="bk__t"><div class="bk__v">{(all.single?.b8 ?? 0).toFixed(2)}</div><div class="bk__l">single-hop recall@8</div><div class="bk__s readout">tie — the graph doesn't hurt</div></div>
+      <div class="bk__t"><div class="bk__v">152</div><div class="bk__l">questions · 4 packs</div><div class="bk__s readout">from real sections · no API key</div></div>
+    </div>
+
+    <figure class="bfig">
+      <figcaption>Recall@8 across all packs — <span class="bl bl--kw">keyword</span> vs <span class="bl bl--gr">keyword + one graph hop</span></figcaption>
+      <div class="bq">
+        {rows8.map((r) => (
+          <div class={`bq__row ${r.hero ? "bq__row--hero" : ""}`}>
+            <div class="bq__lab">{r.lab}{r.note && <span class="bq__note readout">{r.note}</span>}</div>
+            <div class="bq__pair">
+              <div class="bq__bar"><span class="bq__k">keyword</span><div class="bbar"><i class="bbar__kw" style={`width:${pct(r.kw)}%`}></i></div><span class="bq__v">{r.kw.toFixed(2)}</span></div>
+              <div class="bq__bar"><span class="bq__k">+ graph</span><div class="bbar"><i class="bbar__gr" style={`width:${pct(r.gr)}%`}></i></div><span class="bq__v accent">{r.gr.toFixed(2)}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </figure>
+
+    <figure class="bfig">
+      <figcaption>Multi-hop recall@8 by pack — where keyword misses the linked section, the graph recovers it</figcaption>
+      <div class="bq">
+        {packs.map((p) => (
+          <div class="bq__row">
+            <div class="bq__lab mono">[{p.name}]</div>
+            <div class="bq__pair">
+              <div class="bq__bar"><span class="bq__k">keyword</span><div class="bbar"><i class="bbar__kw" style={`width:${pct(p.d.multi?.a8 ?? 0)}%`}></i></div><span class="bq__v">{(p.d.multi?.a8 ?? 0).toFixed(2)}</span></div>
+              <div class="bq__bar"><span class="bq__k">+ graph</span><div class="bbar"><i class="bbar__gr" style={`width:${pct(p.d.multi?.b8 ?? 0)}%`}></i></div><span class="bq__v accent">{(p.d.multi?.b8 ?? 0).toFixed(2)}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </figure>
+
+    <p class="muted bbridge">This measures <strong>retrieval</strong> — does the graph fetch the right sections? The payoff is what it does to an <strong>AI's answer</strong>, measured on 100 real questions:</p>
+    <ProofStrip />
+
+    <details class="bmethod">
+      <summary>method &amp; reproduce</summary>
+      <ul>
+        <li><strong>Arm A — keyword:</strong> <span class="mono">find(k)</span>, the term index only.</li>
+        <li><strong>Arm B — graph:</strong> <span class="mono">find(k=3)</span> + one graph hop (links, next/sub, prereqs, shared-caveat), capped at +5.</li>
+        <li><strong>Questions:</strong> generated from real sections — single = a heading → its section; multi = a heading → its section + a linked section. 152 across 4 packs.</li>
+        <li><strong>Honesty:</strong> single-hop is a wash by design; the win is multi-hop recall. Reported as measured, not tuned.</li>
+      </ul>
+      <div class="codeblock"><pre><code>{"git clone https://github.com/himanshu007-creator/stash\ncd stash && pip install -e .\npython bench/run.py   # no API key — reads packs/*.rl"}</code></pre></div>
+    </details>
+  </section>
+  <style>
+    .prose { max-width: 900px; }
+    .crumbs { margin-bottom: var(--s-4); } .crumbs a { color: var(--muted); }
+    .lede { font-size: var(--t-3); color: var(--muted); max-width: 70ch; } .accent { color: var(--accent); }
+    /* KPI tiles */
+    .bk { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); margin: var(--s-6) 0; }
+    .bk__t { border: var(--hair) solid var(--hairline); border-top: var(--hair-2) solid var(--hairline-strong); padding: var(--s-4); display: grid; gap: 4px; align-content: start; }
+    .bk__t--hero { border-top-color: var(--accent); }
+    .bk__v { font-family: var(--font-display); font-size: var(--t-5); font-weight: var(--w-bold); line-height: 1; }
+    .bk__t--hero .bk__v { color: var(--accent); }
+    .bk__l { font-size: var(--t-1); margin-top: var(--s-1); } .bk__s { color: var(--muted); }
+    /* bar charts */
+    .bfig { margin: var(--s-6) 0 0; display: grid; gap: var(--s-4); }
+    .bfig figcaption { font-size: var(--t-2); color: var(--muted); }
+    .bl { font-family: var(--font-mono); font-size: var(--t-1); } .bl--kw { color: var(--muted); } .bl--gr { color: var(--accent); }
+    .bq { display: grid; gap: var(--s-3); }
+    .bq__row { display: grid; grid-template-columns: 150px 1fr; gap: var(--s-4); align-items: center; padding: var(--s-3) 0; border-bottom: var(--hair) solid var(--hairline); }
+    .bq__row--hero { background: color-mix(in srgb, var(--accent) 6%, transparent); border-bottom-color: color-mix(in srgb, var(--accent) 30%, var(--hairline)); margin-inline: calc(-1 * var(--s-3)); padding-inline: var(--s-3); }
+    .bq__lab { font-weight: var(--w-med); display: grid; gap: 2px; }
+    .bq__note { color: var(--muted); font-weight: 400; }
+    .bq__pair { display: grid; gap: var(--s-2); }
+    .bq__bar { display: grid; grid-template-columns: 64px 1fr 42px; align-items: center; gap: var(--s-3); }
+    .bq__k { font-family: var(--font-mono); font-size: var(--t-0); color: var(--muted); }
+    .bq__v { font-family: var(--font-mono); font-size: var(--t-1); text-align: right; }
+    .bbar { height: 16px; background: var(--surface-2); border: var(--hair) solid var(--hairline); position: relative; }
+    .bbar i { position: absolute; inset: 0 auto 0 0; display: block; transition: width var(--d-4) var(--ease-out); }
+    .bbar__kw { background: repeating-linear-gradient(90deg, var(--hairline-strong) 0 6px, transparent 6px 9px); }
+    .bbar__gr { background: var(--accent); }
+    .bbridge { margin: var(--s-7) 0 var(--s-4); }
+    .bmethod { margin-top: var(--s-6); border-top: var(--hair) solid var(--hairline); padding-top: var(--s-4); }
+    .bmethod summary { cursor: pointer; font-family: var(--font-mono); color: var(--muted); }
+    .bmethod[open] summary { color: var(--accent); }
+    .bmethod ul { padding-left: var(--s-5); display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+    @media (max-width: 760px) { .bk { grid-template-columns: repeat(2, 1fr); } .bq__row { grid-template-columns: 1fr; gap: var(--s-2); } }
+    .prose h2 { margin-top: var(--s-7); } .prose h3 { margin-top: var(--s-5); margin-bottom: var(--s-2); }
+    .prose ul { padding-left: var(--s-5); display: grid; gap: var(--s-2); }
+    .prose table { margin-top: var(--s-2); } .small { font-size: var(--t-1); }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: var(--s-5) 0 var(--s-2); padding: var(--s-3) var(--s-4); border: var(--hair) solid var(--hairline); }
+    .legend strong { color: var(--text); font-family: var(--font-mono); }
+    .data th[title], .data td[title] { cursor: help; }
+    .data th[title] { text-decoration: underline dotted var(--hairline-strong); text-underline-offset: 3px; }
+    .rtab { width: 100%; margin-top: var(--s-6); }
+    .rtab__cap { text-align: left; caption-side: top; font-family: var(--font-display); font-weight: var(--w-semi); font-size: var(--t-3); margin-bottom: var(--s-3); }
+    .rtab th { vertical-align: bottom; padding-bottom: var(--s-2); }
+    .rtab th.num { text-align: right; } .rtab th .readout { display: block; font-weight: 400; }
+    .rtab td.num { text-align: right; min-width: 96px; padding-left: var(--s-4); }
+    .rtab td { vertical-align: middle; }
+    .cellbar { height: 4px; background: var(--hairline); margin-bottom: 4px; overflow: hidden; }
+    .cellbar span { display: block; height: 100%; background: var(--muted); }
+    .cellbar--g span { background: var(--accent); }
+    .rtab td b { font-family: var(--font-mono); font-weight: var(--w-med); }
+    .codeblock { margin-top: var(--s-3); }
+  </style>
+</Base>

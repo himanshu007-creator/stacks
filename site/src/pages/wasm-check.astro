@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="wasm check" description="internal" path="/wasm-check" noindex={true}>
+  <div class="wrap section">
+    <h1>Relate WASM check</h1>
+    <pre id="out" class="codeblock" style="padding:16px">starting…</pre>
+  </div>
+  <script>
+    import { RelateEngine } from "../lib/relate-engine";
+    const out = document.getElementById("out")!;
+    const log = (s: string) => { out.textContent += "\n" + s; };
+    (async () => {
+      try {
+        const t0 = performance.now();
+        const eng = new RelateEngine();
+        const v = await eng.init();
+        log("version: Relate WASM " + v + " (" + Math.round(performance.now() - t0) + "ms init)");
+        const tl = performance.now();
+        await eng.loadPack("/packs/typer", (p, label) => { out.setAttribute("data-progress", String(Math.round(p * 100))); });
+        log("loaded: " + eng.counts.nodes + " nodes, " + eng.counts.rels + " rels, " + (eng.counts.bytes / 1e6).toFixed(2) + " MB in " + Math.round(performance.now() - tl) + "ms");
+        const r = await eng.query("MATCH (s:Section) RETURN s.heading AS h LIMIT 3");
+        log("query rows: " + r.rows.length + " · elapsed " + r.elapsed + "ms");
+        log("sample: " + JSON.stringify(r.rows[0]));
+        // a user-style query with params
+        const r2 = await eng.query("MATCH (:Term {text:$t})-[h:HITS]->(s:Section) RETURN s.heading AS h, h.w AS w ORDER BY w DESC LIMIT 3", { t: "argument" });
+        log("param query rows: " + r2.rows.length + " · " + JSON.stringify(r2.rows[0]));
+        out.setAttribute("data-ok", "1");
+      } catch (e: any) { log("ERROR: " + (e?.message || e)); out.setAttribute("data-ok", "0"); }
+    })();
+  </script>
+</Base>

@@ -1,0 +1,45 @@
+---
+// Brief "acquiring tracks" splash in the blob-tracking language. Pure-CSS
+// auto-dismiss (never traps content if JS fails); shown once per session;
+// fully removed under reduced motion. Swap `.splash__art` for a dotLottie
+// canvas once the Lottie MCP is authenticated. Does not block LCP: the page
+// renders behind it and it fades within ~1.1s.
+---
+<div id="splash" class="splash" aria-hidden="true">
+  <div class="splash__art">
+    <svg viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor">
+      <g class="s-brackets" stroke-width="1.5">
+        <path d="M18 34V18h16M86 18h16v16M102 86v16H86M34 102H18V86" />
+      </g>
+      <g class="s-cross" stroke-width="1.5"><path d="M60 46v28M46 60h28" /></g>
+      <circle class="s-scope" cx="60" cy="60" r="30" stroke-width="1" />
+    </svg>
+    <div class="splash__read">ACQUIRING TRACKS…</div>
+  </div>
+</div>
+<style>
+  .splash { position: fixed; inset: 0; z-index: var(--z-toast); display: grid; place-items: center;
+    background: var(--bg); color: var(--accent); animation: splash-out 0.45s var(--ease) 0.8s forwards; }
+  .splash__art { display: grid; place-items: center; gap: var(--s-4); }
+  .splash__read { font-family: var(--font-mono); font-size: var(--t-0); letter-spacing: 0.18em; color: var(--muted); }
+  .s-brackets { opacity: 0; animation: s-in 0.3s var(--ease) 0.05s forwards; }
+  .s-cross { opacity: 0; animation: s-in 0.3s var(--ease) 0.25s forwards; }
+  .s-scope { opacity: 0; transform-origin: 60px 60px; animation: s-scope 0.6s var(--ease-out) 0.3s forwards; }
+  @keyframes s-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+  @keyframes s-scope { from { opacity: 0; transform: scale(1.4) rotate(-8deg); } to { opacity: 0.9; transform: scale(1) rotate(0); } }
+  @keyframes splash-out { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+  .splash.seen { display: none; }
+  @media (prefers-reduced-motion: reduce) { .splash { display: none; animation: none; } }
+</style>
+<script is:inline>
+  (() => {
+    const s = document.getElementById("splash");
+    if (!s) return;
+    try {
+      if (sessionStorage.getItem("splash-seen")) { s.style.display = "none"; return; }
+      sessionStorage.setItem("splash-seen", "1");
+    } catch (e) {}
+    // hard safety: force-remove after 1.6s even if animation is blocked
+    setTimeout(() => s.remove(), 1600);
+  })();
+</script>

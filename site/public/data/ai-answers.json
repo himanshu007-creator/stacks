@@ -1,0 +1,368 @@
+{
+  "drizzle": [
+    {
+      "question": "select query",
+      "section": "Dynamic query building",
+      "section_url": "https://orm.drizzle.team/docs/dynamic-query-building#dynamic-query-building",
+      "ai_only": {
+        "answer": "`drizzle-orm` lets you build a SELECT with the fluent API:\n\n```ts\nimport { eq } from 'drizzle-orm/expressions';\nimport { db } from './db';          // your DrizzleDatabase instance\nimport { users } from './schema';   // generated table schema\n\n// SELECT id, name FROM users WHERE email = 'john@example.com';\nconst rows = await db\n  .select({ id: users.id, name: users.name })\n  .from(users)\n  .where(eq(users.email, 'john@example.com'));\n\nconsole.log(rows);\n```\n\n`db.select(...).from(table).where(condition)` returns a promise that resolves to an array of typed rows. Use `eq`, `gt`, `inArray`, etc., from `drizzle-orm/expressions` to build conditions.",
+        "ms": 938
+      },
+      "ai_relate": {
+        "answer": "Use **dynamic mode** when you need to call builder methods (e.g., `where`, `limit`, `offset`) more than once. Call `.$dynamic()` on the `select` builder, then you can chain the clauses freely or pass the builder to a helper such as `withPagination`.\n\n```ts\nimport { db } from './db';\n\nfunction withPagination<T>(qb: PgSelect<T>, page: number, size = 20) {\n  return qb.$dynamic()\n           .limit(size)\n           .offset((page - 1) * size);\n}\n\n// Example: dynamic SELECT with multiple WHEREs and pagination\nconst users = await withPagination(\n  db.select().from(usersTable).where(eq(usersTable.active, true)),\n  2,\n  10\n).where(gt(usersTable.age, 18)).all();\n```",
+        "ms": 850
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "define a schema",
+      "section": "Define your schema",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-encore#define-your-schema",
+      "ai_only": {
+        "answer": "In Drizzle you define a table schema by calling `pgTable` (or `sqliteTable`, `mysqlTable`, etc.) and describing each column with the appropriate column builder. For example, a simple `users` table in a PostgreSQL project looks like this:\n\n```ts\nimport { pgTable, serial, varchar, timestamp } from 'drizzle-orm/pg-core';\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  email: varchar('email', { length: 255 }).unique().notNull(),\n  name: varchar('name', { length: 100 }).notNull(),\n  createdAt: timestamp('created_at').defaultNow(),\n});\n```\n\nThe exported `users` constant is the schema object you can import into your queries, migrations, and type\u2011generation steps.",
+        "ms": 683
+      },
+      "ai_relate": {
+        "answer": "In Drizzle you define your database structure by creating a **`schema.ts`** file and exporting table definitions from it.\u202fInside that file use Drizzle\u2019s `table` helper (or the appropriate schema builder) to declare each column and its type, then export the tables for use in your queries.\n\n```ts\n// schema.ts\nimport { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name').notNull(),\n  email: text('email').unique().notNull(),\n  createdAt: timestamp('created_at').defaultNow(),\n});\n```",
+        "ms": 845
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "run migrations",
+      "section": "Drizzle migrations for teams",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/kit-migrations-for-teams#drizzle-migrations-for-teams",
+      "ai_only": {
+        "answer": "Run the generated SQL files with the Drizzle CLI:\n\n```bash\n# one\u2011off migration\nnpx drizzle-kit migrate --config ./drizzle.config.ts\n# or watch for changes\nnpx drizzle-kit migrate:watch --config ./drizzle.config.ts\n```\n\nThe command reads the `migrations` folder defined in `drizzle.config.ts` and applies any pending `.sql` files to the connected database. If you prefer to run it from code, you can call the helper:\n\n```ts\nimport { migrate } from \"drizzle-orm\";\nawait migrate(db, { migrationsFolder: \"./drizzle/migrations\" });\n```",
+        "ms": 751
+      },
+      "ai_relate": {
+        "answer": "The migrations\u2011for\u2011teams guide is currently being rewritten; the exact commands for running migrations will be added after the next version\u2019s folder\u2011structure release. In the meantime, follow the ongoing discussion for the latest details:\n\n```text\n# See the discussion for up\u2011to\u2011date migration usage\nhttps://github.com/drizzle-team/drizzle-orm/discussions/2832\n```",
+        "ms": 751
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "join tables",
+      "section": "Joins \\[SQL\\]",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/joins#joins-sql",
+      "ai_only": {
+        "answer": "`drizzle-orm` lets you compose joins with the `innerJoin`, `leftJoin`, etc. helpers on a query builder:\n\n```ts\nimport { eq } from 'drizzle-orm/expressions';\nimport { users, posts } from './schema';\n\nconst result = await db\n  .select({\n    userId: users.id,\n    userName: users.name,\n    postId: posts.id,\n    postTitle: posts.title,\n  })\n  .from(users)\n  .innerJoin(posts, eq(users.id, posts.authorId))\n  .where(eq(users.active, true));\n```\n\nReplace `innerJoin` with `leftJoin` or `rightJoin` as needed; the join condition is expressed with `eq` (or any other expression).",
+        "ms": 624
+      },
+      "ai_relate": {
+        "answer": "Drizzle ORM lets you express joins with a syntax that feels like SQL while preserving type safety. Use the appropriate join method (e.g.,\u202f`innerJoin`,\u202f`leftJoin`) and supply the related table and the ON condition.\n\n```ts\nconst result = await db\n  .select()\n  .from(users)\n  .innerJoin(posts, eq(users.id, posts.userId));\n```",
+        "ms": 1025
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "insert data",
+      "section": "Insert data",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-xata#insert-data",
+      "ai_only": {
+        "answer": "Use `db.insert(...).values()` (or `.values(...).returning()` if you need the inserted rows). Example with a `users` table:\n\n```ts\nimport { db } from \"./db\";\nimport { users } from \"./schema\";\n\nconst [newUser] = await db\n  .insert(users)\n  .values({ name: \"Alice\", email: \"alice@example.com\" })\n  .returning();   // returns the inserted row(s)\n```",
+        "ms": 914
+      },
+      "ai_relate": {
+        "answer": "Use Drizzle\u2019s `insert` builder to add rows, e.g.:\n\n```ts\nawait db.insert(users).values({ name: \"Alice\", email: \"alice@example.com\" });\n```\n\nThe full API details are in the insert query docs (https://orm.drizzle.team/docs/insert) and the implementation lives in `src/db/queries/insert.ts`.",
+        "ms": 726
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "relations",
+      "section": "Drizzle Relations Fundamentals",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/relations-schema-declaration#drizzle-relations-fundamentals",
+      "ai_only": {
+        "answer": "`drizzle-orm` lets you declare relations directly on the table schema with the `relations` helper.  \nYou pass an object whose keys are the relation names and whose values are functions that return a `one` or `many` relation, referencing the foreign\u2011key columns of the related tables.\n\n```ts\nimport { pgTable, serial, text, integer, foreignKey } from 'drizzle-orm/pg-core';\nimport { relations } from 'drizzle-orm';\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name')\n});\n\nexport const posts = pgTable('posts', {\n  id: serial('id').primaryKey(),\n  authorId: integer('author_id')\n    .references(() => users.id),\n  title: text('title')\n});\n\nexport const usersRelations = relations(users, ({ many }) => ({\n  posts: many(posts)               // one\u2011to\u2011many\n}));\n\nexport const postsRelations = relations(posts, ({ one }) => ({\n  author: one(users, { fields: [posts.authorId], references: [users.id] }) // many\u2011to\u2011one\n}));\n```\n\nThe `relations` objects are then used by `drizzle` for type\u2011safe eager loading (`db.select().from(posts).leftJoin(usersRelations.author)`).",
+        "ms": 1200
+      },
+      "ai_relate": {
+        "answer": "Relations in Drizzle model how tables are linked\u2014e.g., a\u202f`posts`\u202ftable referencing a\u202f`users`\u202ftable via a foreign key. They let you navigate from one entity to another, mirroring real\u2011world connections between data.\n\n```sql\nCREATE TABLE users (\n  id   INTEGER PRIMARY KEY,\n  name TEXT\n);\n\nCREATE TABLE posts (\n  id      INTEGER PRIMARY KEY,\n  user_id INTEGER REFERENCES users(id),  -- relation to users\n  title   TEXT\n);\n```",
+        "ms": 923
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "where filter",
+      "section": "Conditional filters in query",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/guides/conditional-filters-in-query#conditional-filters-in-query",
+      "ai_only": {
+        "answer": "`drizzle\u2011orm` doesn\u2019t expose a `filter` method \u2013 you build predicates with the `where` clause instead.  \n\n```ts\nimport { eq } from 'drizzle-orm/expressions'\n\nconst rows = await db\n  .select()\n  .from(users)\n  .where(eq(users.age, 30))   // \u2190 this is the \u201cfilter\u201d you\u2019re looking for\n```\n\nAll filtering is done via `where` (and helpers like `eq`, `and`, `or`, etc.); there is no separate `filter` function in the library.",
+        "ms": 1115
+      },
+      "ai_relate": {
+        "answer": "Use the `.where()` method on a select query and pass a filter expression (e.g., `eq`, `lt`, `gt`).  \nYou can combine multiple conditions with `and()` or `or()`, or build an array of filters and apply them later.\n\n```ts\n// simple filter\nawait db.select().from(users).where(eq(users.id, 1))\n\n// combined filters\nawait db.select()\n  .from(users)\n  .where(and(eq(users.active, true), gt(users.age, 18)))\n\n// reusable filter list\nconst filters = [eq(users.country, 'US'), lt(users.score, 100)]\nawait db.select().from(users).where(and(...filters))\n```",
+        "ms": 980
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "transactions",
+      "section": "Transactions",
+      "section_url": "https://orm.drizzle.team/docs/cockroach/transactions#transactions",
+      "ai_only": {
+        "answer": "`drizzle` tracks every transaction you send through the contract\u2019s\u202f`cacheSend`\u202fwrapper.  \n```js\n// inside a React component\nconst { drizzle, drizzleState } = useDrizzle();\nconst contract = drizzle.contracts.MyContract;\n\n// send a transaction\nconst txHash = contract.methods.myMethod.cacheSend(arg1, arg2, {\n  from: drizzleState.accounts[0],\n  gas: 200000,\n});\n\n// later you can read its status from drizzleState\nconst status = drizzleState.transactionStack.includes(txHash)\n               ? drizzleState.transactions[txHash].status\n               : 'unknown';\n```\n`cacheSend` returns the transaction hash, which Drizzle stores in `drizzleState.transactions`; the `status` field will be `\"pending\"`, `\"success\"` or `\"error\"` as the transaction progresses.",
+        "ms": 1015
+      },
+      "ai_relate": {
+        "answer": "Drizzle ORM lets you wrap any set of queries in a transaction via the `transaction` helper, which returns a promise that resolves with whatever you return from the callback. The API also supports nested transactions (savepoints) so you can roll back only part of the work, and you can combine it with relational\u2011query\u2011builder calls. Dialect\u2011specific options can be passed to the transaction call if needed.\n\n```ts\n// simple transaction with a return value\nconst result = await db.transaction(async (tx) => {\n  await tx.insert(users).values({ name: 'Alice' });\n  const row = await tx.select().from(users).where(eq(users.id, 1));\n  return row;               // value returned from the transaction\n});\n\n// nested transaction (savepoint)\nawait db.transaction(async (tx) => {\n  await tx.insert(posts).values({ title: 'Outer' });\n  await tx.transaction(async (inner) => {   // creates a savepoint\n    await inner.insert(posts).values({ title: 'Inner' });\n    // inner.rollback() // would roll back only the inner part\n  });\n});\n```",
+        "ms": 1862
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    }
+  ],
+  "fastmcp": [
+    {
+      "question": "run an mcp server",
+      "section": "`fastmcp.server.mixins.mcp_operations`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-mixins-mcp_operations#fastmcp-server-mixins-mcp-operations",
+      "ai_only": {
+        "answer": "To start an MCP server with **fastmcp**, create a `MCPServer` instance, register any handlers you need, then call `run()` (or `run_forever()` for a blocking loop).\n\n```python\nfrom fastmcp import MCPServer, handlers\n\n# Example: echo handler\nclass EchoHandler(handlers.BaseHandler):\n    async def handle(self, request):\n        return request  # just echo back\n\nserver = MCPServer(host=\"0.0.0.0\", port=12345)\nserver.register_handler(\"echo\", EchoHandler())\n\n# Blocking call \u2013 starts the event loop and listens for clients\nserver.run()          # or server.run_forever()\n```\n\nThe server will now accept MCP connections on port\u202f12345 and dispatch incoming messages to the registered `\"echo\"` handler. Adjust host/port and add more handlers as required.",
+        "ms": 1007
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.server.mixins.mcp_operations` contains the MCP protocol handler setup and the wire\u2011format handlers needed for a FastMCP server. Import this mixin into your server class and start the server as usual.\n\n```python\nfrom fastmcp.server.mixins import mcp_operations\nfrom fastmcp.server import FastMCPServer\n\nclass MyServer(FastMCPServer, mcp_operations.MCPOperationsMixin):\n    pass\n\nMyServer().run(host='0.0.0.0', port=12345)\n```",
+        "ms": 762
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "deploy a server",
+      "section": "Deploy Your Server",
+      "section_url": "https://gofastmcp.com/docs/getting-started/quickstart#deploy-your-server",
+      "ai_only": {
+        "answer": "```python\n# pip install fastmcp\nfrom fastmcp import Server\n\n# Create and start a TCP server that listens on all interfaces, port 9000\nsrv = Server(host=\"0.0.0.0\", port=9000)\nsrv.start()          # blocks until you call srv.stop() or interrupt\n```\n\nThe `Server` class handles connection acceptance, message routing, and clean shutdown; just instantiate it with the desired host/port and call `start()`. Use `srv.stop()` (or Ctrl\u2011C) to terminate the server gracefully.",
+        "ms": 778
+      },
+      "ai_relate": {
+        "answer": "Deploying a FastMCP server with the managed FastMCP\u202fGateway is a three\u2011step process:\n\n1. Push your `my_server.py` file to a GitHub repository.  \n2. Sign in to **FastMCP Gateway** with your GitHub account.  \n3. Create a new project from that repository and set the server entrypoint to `my_server.py:mcp`.\n\nFastMCP Gateway will then build and expose the server at a URL such as `https://your\u2011project.fastmcp.app/mcp`.  \n\n```text\n# Server entrypoint for FastMCP Gateway\nmy_server.py:mcp\n```",
+        "ms": 926
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "cli commands",
+      "section": "`fastmcp.cli.deploy.command`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-deploy-command#fastmcp-cli-deploy-command",
+      "ai_only": {
+        "answer": "`fastmcp` ships a tiny command\u2011line interface that you can invoke with the `fastmcp` executable. The most common commands are:\n\n```bash\n# Show help / list sub\u2011commands\nfastmcp --help\n\n# Run a Monte\u2011Carlo simulation (reads a JSON/YAML config)\nfastmcp run  path/to/config.yaml\n\n# Convert a legacy MCP file to the new format\nfastmcp convert  old.mcp  new.mcp\n\n# Validate a configuration file without executing\nfastmcp validate  config.yaml\n```\n\nAll sub\u2011commands share the `--verbose` flag for extra logging and `--output <dir>` to specify where results should be written. Use `fastmcp <command> --help` for command\u2011specific options.",
+        "ms": 768
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.cli.deploy.command` exposes the public Prefect\u202fHorizon authentication commands that are invoked through the **fastmcp** CLI. These commands handle login, token management, and deployment authentication.\n\n```bash\n# Example: authenticate before a deployment\nfastmcp deploy --auth-token <YOUR_HORIZON_TOKEN>\n```",
+        "ms": 761
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "write a tool",
+      "section": "`fastmcp.server.middleware.tool_injection`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-middleware-tool_injection#fastmcp-server-middleware-tool-injection",
+      "ai_only": {
+        "answer": "Here\u2019s a minimal \u201cfastmcp\u2011tool\u201d that runs a user\u2011provided function in parallel across all CPU cores and prints the results as JSON:\n\n```python\n#!/usr/bin/env python3\nimport json, sys\nfrom fastmcp import ParallelMap\n\ndef main():\n    # Example: read a list of numbers from stdin, one per line\n    data = [int(line) for line in sys.stdin if line.strip()]\n    # ParallelMap applies the lambda to each element using all cores\n    results = ParallelMap(lambda x: x * x).run(data)\n    json.dump(results, sys.stdout)\n\nif __name__ == \"__main__\":\n    main()\n```\n\nSave this as `fastmcp_tool.py`, make it executable (`chmod +x fastmcp_tool.py`), and use it like:\n\n```bash\n$ echo -e \"1\\n2\\n3\\n4\" | ./fastmcp_tool.py\n[1,4,9,16]\n```",
+        "ms": 786
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.server.middleware.tool_injection` is the middleware that makes custom tools available in the MCP server\u2019s context.\u202fDefine your tool (e.g., a class or function) and add it to the server\u2019s middleware configuration so the middleware can inject it.\n\n```python\n# my_tool.py\ndef my_tool(data):\n    return f\"Processed: {data}\"\n\n# server setup\nfrom fastmcp.server.middleware import tool_injection\n\napp = FastMCP()\napp.add_middleware(tool_injection, tools=[my_tool])   # injects `my_tool` into the server context\n```",
+        "ms": 951
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "authentication",
+      "section": "`fastmcp.cli.deploy.authentication`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-deploy-authentication#fastmcp-cli-deploy-authentication",
+      "ai_only": {
+        "answer": "`fastmcp` handles authentication through its `auth` module. For offline (username\u2011only) login you can do:\n\n```python\nfrom fastmcp import Client, auth\n\nclient = Client(\"example.org\", 25565)\nclient.login(auth.offline(\"MyUsername\"))\n```\n\nFor Microsoft (OAuth) authentication use the built\u2011in flow:\n\n```python\nfrom fastmcp import Client, auth\n\ntoken = auth.microsoft()          # opens a browser, returns a JWT token\nclient = Client(\"example.org\", 25565)\nclient.login(token)\n```\n\nBoth calls return a `LoginResult` that you can inspect for success or error details.",
+        "ms": 977
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.cli.deploy.authentication` implements the Horizon device\u2011authorization workflow used by fastmcp.  \nImport the module and call its entry point to start the flow:\n\n```python\nfrom fastmcp.cli.deploy import authentication\n\nauthentication.run()   # initiates Horizon device authorization\n```",
+        "ms": 662
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "connect a client",
+      "section": "Client Commands",
+      "section_url": "https://gofastmcp.com/docs/cli/client#client-commands",
+      "ai_only": {
+        "answer": "Use the `fastmcp.Client` class and call its `connect()` method with the server address (host, port). The call returns a `Connection` object you can use to send/receive messages.\n\n```python\nfrom fastmcp import Client\n\n# Connect to a fastMCP server running on localhost:9000\nclient = Client()\nconn = client.connect((\"127.0.0.1\", 9000))\n\n# Example: send a ping request\nconn.send(b\"PING\")\nprint(conn.recv())   # <- expects b\"PONG\"\n```",
+        "ms": 563
+      },
+      "ai_relate": {
+        "answer": "The CLI can be run in client mode to attach to any MCP server (local or remote); once connected it will list the server\u2019s exposed tools and let you invoke them directly. Just start the CLI with the target server\u2019s address, e.g.:\n\n```bash\nfastmcp --client http://localhost:8000\n```",
+        "ms": 1018
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "test a server",
+      "section": "`fastmcp.server.auth.providers.debug`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-auth-providers-debug#fastmcp-server-auth-providers-debug",
+      "ai_only": {
+        "answer": "`fastmcp` ships a tiny test helper that spins up a temporary server and runs a request against it.\n\n```python\nfrom fastmcp import Server, Client\n\n# start a server that echoes the request body\nsrv = Server(host='127.0.0.1', port=0)   # port=0 picks a free port\n@srv.route('/echo')\ndef echo(req):\n    return req.body\n\nsrv.start()                               # launches the event loop in a thread\nclient = Client(f'http://{srv.host}:{srv.port}')\nresp = client.post('/echo', data=b'hello')\nassert resp.body == b'hello'              # <-- test passes\nsrv.stop()                                # clean shutdown\n```\n\nThe pattern is: create a `Server`, register routes, call `start()`, use a `Client` to hit the endpoints, assert the responses, then `stop()` the server. This is the recommended way to unit\u2011test a fastmcp server.",
+        "ms": 2568
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.server.auth.providers.debug` lets you plug a custom callable to verify tokens, which is ideal for testing a FastMCP server without a real authentication backend. Just register the debug provider in your server config and supply a simple function that returns `True` (or any logic you need) for incoming tokens.\n\n```python\nfrom fastmcp.server.auth.providers import debug\n\ndef always_allow(token: str) -> bool:\n    # In tests you can ignore the token value\n    return True\n\n# Register the debug verifier with the server\ndebug.register_verifier(always_allow)\n\n# Now start your FastMCP server; any token will be accepted.\n```",
+        "ms": 734
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "server transport",
+      "section": "`fastmcp.server.mixins.transport`",
+      "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-mixins-transport#fastmcp-server-mixins-transport",
+      "ai_only": {
+        "answer": "`fastmcp` provides a built\u2011in **ServerTransport** class that handles the low\u2011level TCP listener and multiplexes incoming connections to the `fastmcp.Server` instance.\n\n```python\nfrom fastmcp import Server, ServerTransport\n\n# Create your RPC server implementation\nclass MyService(Server):\n    async def echo(self, ctx, msg: str) -> str:\n        return msg\n\n# Bind the transport to a host/port and start serving\ntransport = ServerTransport(host='0.0.0.0', port=50051)\ntransport.serve(MyService())\n```\n\n`ServerTransport` takes optional arguments such as `max_connections`, `ssl_context`, and `loop` to customize concurrency and TLS; calling `serve()` blocks until the server is stopped (or you can use `await transport.start()` for an async start).",
+        "ms": 994
+      },
+      "ai_relate": {
+        "answer": "`fastmcp.server.mixins.transport` contains the transport\u2011related helper methods used by the FastMCP server implementation. Import the mixin to extend your server class with those capabilities:\n\n```python\nfrom fastmcp.server.mixins import transport\n\nclass MyServer(transport.TransportMixin):\n    ...\n```",
+        "ms": 950
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    }
+  ],
+  "aisdk": [
+    {
+      "question": "stream text",
+      "section": "[Text Stream Example](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol#text-stream-example)",
+      "section_url": "https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol#text-stream-example-https-ai-sdk-dev-docs-ai-sdk-ui-stream-protocol-text-stream-example",
+      "ai_only": {
+        "answer": "```python\nfrom aisdk import AIClient\n\nclient = AIClient(api_key=\"YOUR_KEY\")\nfor chunk in client.stream_text(prompt=\"Write a haiku about sunrise\"):\n    print(chunk, end=\"\")          # each `chunk` is a partial string as the model streams\n```\n\n`stream_text` returns an iterator that yields incremental text fragments, letting you display or process the output in real\u2011time without waiting for the full completion. Use it just like any other Python iterator.",
+        "ms": 977
+      },
+      "ai_relate": {
+        "answer": "The AI\u202fSDK streams text by returning a **text/event\u2011stream** response where each chunk is a JSON line with a `type` of `\"text\"` and a `data` field containing the partial output. In a Next.js app you wrap the SDK\u2019s `GatewayProviderCustom` around your UI and call the API route (e.g., `app/api/chat/route.ts`) which forwards the request to the model (e.g., **Claude\u202fSonnet\u202f5.5**) and pipes the response directly to the client.\n\n```tsx\n// app/page.tsx\nimport { GatewayProviderCustom } from 'ai-sdk/ui';\nimport Chat from '@/components/Chat';\n\nexport default function Page() {\n  return (\n    <GatewayProviderCustom\n      endpoint=\"/api/chat\"\n      model=\"claude-sonnet-5.5\"\n    >\n      <Chat />\n    </GatewayProviderCustom>\n  );\n}\n\n// app/api/chat/route.ts\nimport { createChatCompletion } from 'ai-sdk';\nexport async function POST(req: Request) {\n  const { messages } = await req.json();\n  const stream = await createChatCompletion({\n    model: 'claude-sonnet-5.5',\n    messages,\n    stream: true,               // enables text\u2011stream protocol\n  });\n  return new Response(stream, {\n    headers: { 'Content-Type': 'text/event-stream' },\n  });\n}\n```",
+        "ms": 1090
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "generate text",
+      "section": "[Generate Text](https://ai-sdk.dev/docs/agents/building-agents#generate-text)",
+      "section_url": "https://ai-sdk.dev/docs/agents/building-agents#generate-text-https-ai-sdk-dev-docs-agents-building-agents-generate-text",
+      "ai_only": {
+        "answer": "`aisdk` exposes a simple client whose `generate_text` method returns the model\u2019s completion.\n\n```python\nfrom aisdk import AIClient\n\nclient = AIClient(api_key=\"YOUR_KEY\")\nprompt = \"Write a haiku about sunrise.\"\nresponse = client.generate_text(prompt, max_tokens=50, temperature=0.7)\n\nprint(response.text)   # \u2192 the generated haiku\n```\n\n`generate_text` accepts the prompt plus optional parameters like `max_tokens`, `temperature`, `stop`, etc., and returns an object with a `text` attribute containing the generated output.",
+        "ms": 851
+      },
+      "ai_relate": {
+        "answer": "`generate()` is the one\u2011shot method for producing text from the AI SDK. Pass your prompt (or question) to it and it returns the generated string.\n\n```js\nimport { generate } from \"ai-sdk\";\n\nconst result = await generate(\"Question about aisdk: generate text\");\nconsole.log(result); // \u2192 generated response\n```",
+        "ms": 3773
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "tool calling",
+      "section": "[Tool call execution concurrency](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-call-execution-concurrency)",
+      "section_url": "https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-call-execution-concurrency-https-ai-sdk-dev-docs-ai-sdk-core-tools-and-tool-calling-tool-call-execution-concurrency",
+      "ai_only": {
+        "answer": "`aisdk` lets you expose functions as \u201ctools\u201d that the LLM can invoke during a chat. Define a tool with `@aisdk.tool` (or `aisdk.register_tool`) and then pass the tool list to the client; the model will automatically call it when the prompt indicates a need.\n\n```python\nimport aisdk\n\n@aisdk.tool(name=\"get_weather\", description=\"Fetch weather for a city\")\ndef get_weather(city: str) -> str:\n    # \u2026 call external API \u2026\n    return f\"The weather in {city} is sunny.\"\n\nclient = aisdk.ChatClient(tools=[get_weather])\nresponse = client.chat(\"What's the weather in Paris?\")\nprint(response)   # tool call is executed and result returned to the user\n```",
+        "ms": 738
+      },
+      "ai_relate": {
+        "answer": "The SDK runs all tool calls that it executes locally in parallel by default.  \nSet the `toolCallConcurrency` option to a positive integer to limit the number that run at once\u2014e.g., `toolCallConcurrency: 1` forces sequential execution so later calls can see side\u2011effects of earlier ones. This setting only affects SDK\u2011executed tools; it does not affect how many calls the model generates or provider\u2011side/ client\u2011side tools.\n\n```ts\nawait generateText({\n  model,\n  prompt,\n  toolCallConcurrency: 1,   // run tool calls one after another\n});\n```",
+        "ms": 1226
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "use anthropic",
+      "section": "[Removed `Anthropic` facade](https://ai-sdk.dev/docs/migration-guides/migration-guide-4-0#removed-anthropic-facade)",
+      "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-4-0#removed-anthropic-facade-https-ai-sdk-dev-docs-migration-guides-migration-guide-4-0-removed-anthropic-facade",
+      "ai_only": {
+        "answer": "```python\nfrom aisdk import AnthropicClient\n\nclient = AnthropicClient(api_key=\"YOUR_ANTHROPIC_KEY\")\nresponse = client.completions.create(\n    model=\"claude-3-opus-20240229\",\n    prompt=\"Explain quantum entanglement in two sentences.\",\n    max_tokens=200,\n)\nprint(response.completion)\n```\n\n`AnthropicClient` is the entry point for the Anthropic API in\u202faisdk; instantiate it with your key, then call `client.completions.create` (or `client.messages.create` for chat) with the desired model name and parameters. The returned object contains the generated text in the `completion` (or `content`) field.",
+        "ms": 757
+      },
+      "ai_relate": {
+        "answer": "The `Anthropic` facade was removed in AI\u202fSDK\u202f4.0.\u202fInstead, import the provider via the `anthropic` object (or call `createAnthropic()` to get a client) and use that instance for all calls.\n\n```ts\nimport { anthropic } from \"ai\";\n\nconst client = anthropic;               // or: const client = createAnthropic();\nconst response = await client.messages.create({\n  model: \"claude-3-5-sonnet-20240620\",\n  max_tokens: 1024,\n  messages: [{ role: \"user\", content: \"Hello!\" }],\n});\n```",
+        "ms": 792
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "structured output",
+      "section": "[Structured Outputs: Remove Deprecated `experimental_output` Option and Result](https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#structured-outputs-remove-deprecated-experimental_output-option-and-result)",
+      "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#structured-outputs-remove-deprecated-experimental-output-option-and-result-https-ai-sdk-dev-docs-migration-guides-migration-guide-7-0-structured-outputs-remove-deprecated-experimental-output-option-and-result",
+      "ai_only": {
+        "answer": "`aisdk` lets you define a schema for the model\u2019s response and returns a typed object instead of raw text. Use `structured_output` with a Pydantic model (or a plain dict schema) and the SDK will deserialize the JSON it generates.\n\n```python\nfrom aisdk import Client, structured_output\nfrom pydantic import BaseModel\n\nclass Weather(BaseModel):\n    city: str\n    temperature_c: float\n    condition: str\n\nclient = Client(api_key=\"\u2026\")\nforecast = client.chat(\n    \"Give me the current weather in Paris.\",\n    output=structured_output(Weather)   # \u2190 request structured JSON\n)\n\nprint(forecast.city, forecast.temperature_c, forecast.condition)\n# \u2192 Paris 12.3 cloudy\n```",
+        "ms": 755
+      },
+      "ai_relate": {
+        "answer": "The `experimental_output` option and the `result.experimental_output` property were removed in AI\u202fSDK\u202f7; you must now use `output` in the call options and read the generated data from `result.output`. If you already migrated to `output` in SDK\u202f6, no further changes are needed.\n\n```ts\n// SDK\u202f7 \u2013 request structured output\nconst result = await client.generateText({\n  prompt: \"Summarize the article.\",\n  output: { format: \"json\", schema: MySchema },\n});\nconsole.log(result.output);   // <-- use this instead of result.experimental_output\n```",
+        "ms": 896
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "build an agent",
+      "section": "[Context and Agent State](https://ai-sdk.dev/docs/agents/building-agents#context-and-agent-state)",
+      "section_url": "https://ai-sdk.dev/docs/agents/building-agents#context-and-agent-state-https-ai-sdk-dev-docs-agents-building-agents-context-and-agent-state",
+      "ai_only": {
+        "answer": "Here\u2019s the minimal way to spin up an agent with **aisdk**:\n\n```python\nfrom aisdk import Agent, OpenAIProvider\n\n# configure the LLM provider\nprovider = OpenAIProvider(api_key=\"YOUR_OPENAI_KEY\", model=\"gpt-4o\")\n\n# create the agent and give it a simple prompt/behavior\nagent = Agent(\n    name=\"my_agent\",\n    provider=provider,\n    system_prompt=\"You are a helpful assistant that can answer questions about the weather.\"\n)\n\n# run a single interaction\nresponse = agent.run(\"What\u2019s the forecast for New\u202fYork tomorrow?\")\nprint(response)\n```\n\n`Agent` takes a name, an LLM provider (e.g., `OpenAIProvider`), and a system prompt that defines its behavior; calling `run()` sends a user message and returns the model\u2019s reply. Adjust the provider, model, or prompts as needed for your use case.",
+        "ms": 1128
+      },
+      "ai_relate": {
+        "answer": "To build a\u202f`ToolLoopAgent` you supply the shared state when you construct it:\n\n* **`runtimeContext`** \u2013 the agent\u2011wide mutable state that is passed through every loop iteration and is visible in `prepareStep`, lifecycle callbacks, and the final result.  \n* **`toolsContext`** \u2013 values a tool needs on the server (e.g., credentials, defaults). Each tool must declare those values in its own `contextSchema`.  \n\nIf a value changes per\u2011invocation, define a `callOptionsSchema` and implement `prepareCall`; the options returned from `prepareStep` (e.g., `temperature`) only affect that step, later steps fall back to the agent\u2019s top\u2011level settings.\n\n```ts\nimport { ToolLoopAgent } from 'ai-sdk';\n\nconst agent = new ToolLoopAgent({\n  runtimeContext: { userId: '123', sessionId: 'abc' },\n  toolsContext:   { apiKey: process.env.MY_API_KEY },\n  // optional per\u2011call schema\n  callOptions",
+        "ms": 1304
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "chat messages",
+      "section": "[Prompt Messages: System Messages in `prompt` or `messages` Are Rejected by Default](https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default)",
+      "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default-https-ai-sdk-dev-docs-migration-guides-migration-guide-7-0-prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default",
+      "ai_only": {
+        "answer": "`aisdk` exposes a `Chat` class whose `send_message` method takes a list of message dicts (role\u202f=\u202f\"user\"/\"assistant\"/\"system\", content\u202f=\u202fstring). Build the conversation history and call `Chat().send_message(messages)` to get the model\u2019s reply.\n\n```python\nfrom aisdk import Chat\n\nmessages = [\n    {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n    {\"role\": \"user\",   \"content\": \"What\u2019s the weather today?\"},\n]\n\nreply = Chat().send_message(messages)\nprint(reply[\"content\"])\n```",
+        "ms": 818
+      },
+      "ai_relate": {
+        "answer": "In AI\u202fSDK\u202f7 any `{role: 'system'}` entry inside the `prompt` or `messages` array is rejected by default; you should pass the system instruction via the top\u2011level `instructions` option instead. If you must keep existing chats that contain system messages, enable the legacy behavior with `allowSystemInMessages: true`\u2014but only for trusted, server\u2011side data.\n\n```ts\n// Preferred way (SDK\u202f7)\nawait generateText({\n  model,\n  instructions: \"You are a helpful assistant.\",\n  messages: [{ role: \"user\", content: \"Hello!\" }],\n});\n\n// Legacy fallback (use with caution)\nawait generateText({\n  model,\n  allowSystemInMessages: true,\n  messages: [\n    { role: \"system\", content: \"You are a helpful assistant.\" },\n    { role: \"user\", content: \"Hello!\" },\n  ],\n});\n```",
+        "ms": 1277
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    },
+    {
+      "question": "embeddings",
+      "section": "[Provider Options for Embeddings](https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#provider-options-for-embeddings)",
+      "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#provider-options-for-embeddings-https-ai-sdk-dev-docs-migration-guides-migration-guide-5-0-provider-options-for-embeddings",
+      "ai_only": {
+        "answer": "`aisdk` provides a simple `Embedding` client that returns vector representations for a list of texts.\n\n```python\nfrom aisdk import Embedding\n\nclient = Embedding(model=\"text-embedding-ada-002\")\nvectors = client.embed([\"What is AI?\", \"Explain embeddings.\"])\nprint(vectors)   # \u2192 [[0.12, -0.03, \u2026], [0.45, 0.07, \u2026]]\n```\n\nThe `embed` method accepts a list of strings (or a single string) and returns a list of float\u2011vectors; you can also pass `batch_size` and `normalize=True` as optional arguments.",
+        "ms": 924
+      },
+      "ai_relate": {
+        "answer": "In AI\u202fSDK\u202f5.0 the settings for an embedding model are passed as **provider options** rather than as model\u2011specific parameters (as was done in 4.0).\u202fWhen creating an `EmbeddingModel` you supply an `options` object that contains the provider\u2011specific keys (e.g., `model`, `temperature`, etc.).\n\n```python\nfrom aisdk import EmbeddingModel\n\nembed = EmbeddingModel(\n    provider=\"openai\",\n    options={\"model\": \"text-embedding-ada-002\"}   # provider option, not a model param\n)\n\nvectors = embed.embed([\"Hello world\"])\n```",
+        "ms": 2836
+      },
+      "model": "openai/gpt-oss-120b",
+      "date": "2026-12-09"
+    }
+  ]
+}

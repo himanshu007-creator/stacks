@@ -1,0 +1,42 @@
+---
+import { ext } from "../lib/links";
+const links = [
+  ["/benchmark", "benchmark"],
+  ["/docs", "docs"],
+  ["/judges", "judges"],
+  ["/app", "try it"],
+];
+const here = Astro.url.pathname.replace(/\/$/, "") || "/";
+---
+<a href="#main" class="vh">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a href="/" class="nav__brand mono" aria-label="Stacks home">
+      <span class="nav__br">[</span>stacks<span class="nav__br">]</span>
+    </a>
+    <nav aria-label="Primary" class="nav__links">
+      {links.map(([href, label]) => (
+        <a href={href} class="nav__link" aria-current={here === href ? "page" : undefined}>{label}</a>
+      ))}
+      <a href={ext.repo} class="nav__link" rel="noopener">github</a>
+      <button id="theme-toggle" class="nav__theme" aria-label="Toggle colour theme" title="Toggle theme">◐</button>
+    </nav>
+  </div>
+</header>
+<style>
+  .nav { position: sticky; top: 0; z-index: var(--z-nav); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: var(--hair) solid var(--hairline); }
+  .nav__in { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+  .nav__brand { font-family: var(--font-mono); font-weight: var(--w-semi); color: var(--text); letter-spacing: 0.02em; }
+  .nav__brand:hover { text-decoration: none; }
+  .nav__br { color: var(--accent); }
+  .nav__links { display: flex; align-items: center; gap: var(--s-4); }
+  .nav__link { font-family: var(--font-mono); font-size: var(--t-1); color: var(--muted); }
+  .nav__link[aria-current="page"] { color: var(--accent); }
+  .nav__link:hover { color: var(--text); text-decoration: none; }
+  .nav__theme { background: none; border: var(--hair) solid var(--hairline-strong); color: var(--muted); width: 32px; height: 32px; cursor: pointer; }
+  .nav__theme:hover { color: var(--accent); border-color: var(--accent); }
+  @media (max-width: 560px) {
+    .nav__links { gap: var(--s-3); }
+    .nav__link { font-size: var(--t-0); }
+  }
+</style>

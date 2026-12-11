@@ -1,0 +1,88 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+const icons = ["build","pack","find","expand","caveat","path","deprecated","graph","mcp","terminal","copy","loader","empty","error","check","arrow"];
+---
+<Base title="Styleguide — Stacks" description="Internal component gallery." path="/styleguide" noindex={true}>
+  <section class="section wrap">
+    <p class="eyebrow">internal · not indexed</p>
+    <h1>Styleguide</h1>
+    <p class="muted">Every component in both themes. Not in the sitemap.</p>
+  </section>
+  {["dark", "light"].map((theme) => (
+    <div data-theme={theme} class="sg">
+      <div class="wrap">
+        <h2 class="sg__h">theme: {theme}</h2>
+        <div class="sg__grid">
+          <div class="sg__cell"><div class="eyebrow">buttons</div>
+            <div class="row"><button class="btn btn--primary">primary</button><button class="btn">secondary</button><a class="btn" href="#">link btn</a></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">badges</div>
+            <div class="row"><span class="badge">default</span><span class="badge badge--accent">accent</span><span class="badge badge--warn">warning</span></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">input</div>
+            <input class="input" placeholder="search sections… ( / )" /></div>
+
+          <div class="sg__cell"><div class="eyebrow">tabs</div>
+            <div class="tabs"><button class="tab" aria-selected="true">find</button><button class="tab">read</button><button class="tab">expand</button></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">readouts</div>
+            <div class="readout"><span class="id">SEC_0412</span> x:0.62 y:0.31</div>
+            <div class="readout"><span class="id">Symbol</span> · typer.Option · 2 caveats</div></div>
+
+          <div class="sg__cell"><div class="eyebrow">terminal</div>
+            <div class="terminal"><div class="bar"><span class="flow__mark"></span> shell</div><pre><code>$ stacks query typer "argument"
+  [3/12] CLI Arguments — typer</code></pre></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">code block</div>
+            <div class="codeblock"><button class="copy">copy</button><pre><code>conn = relate.connect("graph.rl")</code></pre></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">card (L-frame)</div>
+            <div class="lframe">corner-bracket container</div></div>
+          <div class="sg__cell"><div class="eyebrow">card (full / dashed)</div>
+            <div class="lframe full">full frame</div><div class="lframe pending" style="margin-top:8px">pending (dashed)</div></div>
+
+          <div class="sg__cell"><div class="eyebrow">table</div>
+            <table class="data"><thead><tr><th>pack</th><th class="num">sections</th></tr></thead>
+              <tbody><tr><td>typer</td><td class="num">737</td></tr><tr><td>relate</td><td class="num">1699</td></tr></tbody></table></div>
+
+          <div class="sg__cell"><div class="eyebrow">tooltip</div>
+            <span class="tip badge" data-tip="SEC_0412 · x:0.62 y:0.31" tabindex="0">hover me</span></div>
+
+          <div class="sg__cell"><div class="eyebrow">skeleton</div>
+            <div class="skeleton" style="height:48px"></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">status bar</div>
+            <div class="statusbar"><span>pack <span class="k">typer</span></span><span>nodes <span class="k">4826</span></span><span>last <span class="k">3.1ms</span></span></div></div>
+
+          <div class="sg__cell"><div class="eyebrow">empty / error</div>
+            <div class="row"><span class="icn-host"><Icon name="empty" /></span> no results
+              <span class="icn-host" style="margin-left:16px"><Icon name="error" /></span> failed</div></div>
+
+          <div class="sg__cell sg__cell--wide"><div class="eyebrow">type scale</div>
+            <div style="font-size:var(--t-5)">Aa 44</div><div style="font-size:var(--t-4)">Aa 28</div>
+            <div style="font-size:var(--t-3)">Aa 19 lead</div><div style="font-size:var(--t-2)">Aa 15 body text</div>
+            <div class="mono" style="font-size:var(--t-1)">Aa 13 mono</div><div class="mono" style="font-size:var(--t-0)">SEC_0412 11 readout</div></div>
+
+          <div class="sg__cell sg__cell--wide"><div class="eyebrow">icons (24px, 1.5 stroke)</div>
+            <div class="icns">{icons.map((n) => (<span class="icn-host icnc"><Icon name={n} /><span class="readout">{n}</span></span>))}</div></div>
+        </div>
+      </div>
+    </div>
+  ))}
+  <script>
+    import { wireCopy, wireTabs } from "../lib/ui";
+    wireCopy(); wireTabs();
+  </script>
+  <style>
+    .sg { background: var(--bg); color: var(--text); padding-block: var(--s-7); border-top: var(--hair) solid var(--hairline); }
+    .sg__h { font-family: var(--font-mono); color: var(--accent); margin-bottom: var(--s-5); }
+    .sg__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-5); }
+    .sg__cell { display: grid; gap: var(--s-2); align-content: start; }
+    .sg__cell--wide { grid-column: 1 / -1; }
+    .row { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; }
+    .icns { display: flex; gap: var(--s-5); flex-wrap: wrap; color: var(--text); }
+    .icnc { display: grid; place-items: center; gap: 4px; color: var(--muted); }
+    .icnc .icn { color: var(--text); }
+  </style>
+</Base>

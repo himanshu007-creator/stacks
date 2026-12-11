@@ -1,0 +1,34 @@
+.env
+.cache/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+site/dist/
+
+# packs gitignored pending licence review (Rule 4); see LICENCE_REVIEW.md
+packs/*.rl
+!packs/typer.rl
+site/screenshots/
+site/.astro/
+site/node_modules/
+!packs/fastmcp.rl
+!packs/drizzle.rl
+!packs/aisdk.rl
+video/
+
+# AI coding agent / assistant folders
+.claude/
+.kiro/
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.continue/
+.codeium/
+.roo/
+.roomodes
+.cline/
+.gemini/
+.github/copilot-instructions.md

@@ -1,0 +1,33 @@
+---
+// Lazy dotLottie player: loads the library only when scrolled into view, and
+// never under reduced motion (shows nothing / the page flows around it). Decorative.
+export interface Props { src: string; w?: number; h?: number; label: string; max?: number; }
+const { src, w = 480, h = 320, label, max = 420 } = Astro.props;
+---
+<div class="lot" data-src={src} style={`aspect-ratio:${w} / ${h}; width:${max}px; max-width:100%`} role="img" aria-label={label}></div>
+<style>
+  .lot { margin-inline: auto; overflow: hidden; }
+  .lot canvas { width: 100% !important; height: 100% !important; display: block; object-fit: contain; }
+</style>
+<script>
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll<HTMLElement>(".lot[data-src]").forEach((el) => {
+    if (el.dataset.wired) return; el.dataset.wired = "1";
+    const io = new IntersectionObserver(async (entries, obs) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        obs.disconnect();
+        if (reduced) return;
+        try {
+          const { DotLottie } = await import("https://esm.sh/@lottiefiles/dotlottie-web@0.33.0");
+          const c = document.createElement("canvas");
+          const r = el.getBoundingClientRect(); const dpr = Math.min(devicePixelRatio || 1, 2);
+          c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
+          el.appendChild(c);
+          new DotLottie({ canvas: c, src: el.dataset.src!, autoplay: true, loop: true });
+        } catch { /* leave empty */ }
+      }
+    }, { threshold: 0.1 });
+    io.observe(el);
+  });
+</script>

@@ -1,0 +1,2077 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "date": "2026-12-09",
+  "items": {
+    "drizzle": [
+      {
+        "question": "select query",
+        "section": "Dynamic query building",
+        "section_url": "https://orm.drizzle.team/docs/dynamic-query-building#dynamic-query-building",
+        "ai_only": {
+          "answer": "`drizzle-orm` lets you build a type\u2011safe SELECT with the `select()` method on a table reference (or on a joined query). You pass the columns you want (or `*` for all) and then call `.from(table)` (or chain after a `join`).  \n\n```ts\nimport { eq } from 'drizzle-orm';\nimport { db } from './db';\nimport { users } from './schema';\n\nconst rows = await db\n  .select({ id: users.id, name: users.name, email: users.email })\n  .from(users)\n  .where(eq(users.isActive, true))\n  .limit(10);\n``` \n\n`rows` is an array of objects typed as `{ id: number; name: string; email: string }`.",
+          "ms": 624,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "In Drizzle a `SELECT` builder can be put into *dynamic* mode with `.$dynamic()`, which lifts the \u201ccall\u2011once\u201d restriction so you can chain methods like multiple `.where()`, `.limit()` or `.offset()` calls. Only the dynamic\u2011compatible types (e.g. `PgSelect`) may be used as generic parameters while the builder is in this mode.\n\n```ts\nimport { sql } from 'drizzle-orm';\n\nfunction withPagination<T extends PgSelect<any, any>>(\n  qb: T,\n  page: number,\n  pageSize = 20,\n) {\n  return qb\n    .$dynamic()                     // enable dynamic mode\n    .limit(pageSize)\n    .offset((page - 1) * pageSize);\n}\n\n// usage\nconst users = await db.select().from(usersTable)\n                     .where(eq(usersTable.active, true))\n                     .let(qb => withPagination(qb, 2, 10));\n```",
+          "ms": 1124,
+          "doc_overlap": 0.5,
+          "real_terms": 0.875,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "define a schema",
+        "section": "Define your schema",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-encore#define-your-schema",
+        "ai_only": {
+          "answer": "In Drizzle you define a table schema by calling `pgTable` (or `sqliteTable`, `mysqlTable`, etc.) and describing each column with the column helpers. For example, a simple `users` table looks like:\n\n```ts\nimport { pgTable, serial, varchar, timestamp } from 'drizzle-orm/pg-core';\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  email: varchar('email', { length: 255 }).unique().notNull(),\n  name: varchar('name', { length: 100 }).notNull(),\n  createdAt: timestamp('created_at').defaultNow(),\n});\n```\n\nThe exported `users` constant is the schema object you can import into your Drizzle client for queries and migrations.",
+          "ms": 950,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Create a `schema.ts` file and export the table definitions from it.\u202fDrizzle reads the exported tables in this file to build the database schema.\n\n```ts\n// schema.ts\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  name: text(\"name\"),\n});\n```",
+          "ms": 680,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "run migrations",
+        "section": "Drizzle migrations for teams",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/kit-migrations-for-teams#drizzle-migrations-for-teams",
+        "ai_only": {
+          "answer": "Use the built\u2011in migrator (or the CLI) that ships with **drizzle\u2011orm**.\n\n```ts\n// src/migrate.ts\nimport { drizzle } from 'drizzle-orm/node-postgres';\nimport { migrate } from 'drizzle-orm/migrator';\nimport { Pool } from 'pg';\n\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL });\nconst db = drizzle(pool);\n\nawait migrate(db);          // runs all pending .sql files in ./drizzle\nconsole.log('Migrations applied');\n```\n\nOr from the command line:\n\n```bash\nnpx drizzle-kit migrate   # looks for ./drizzle/migrations/*.sql and applies them\n```\n\nBoth approaches read the migration files in `drizzle/migrations` and execute any that haven\u2019t been run yet.",
+          "ms": 793,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The current documentation for running migrations in Drizzle is still being updated\u202f\u2014\u202fthe \u201cDrizzle migrations for teams\u201d section will be revised after the next release of the migrations folder structure. In the meantime, you can follow the ongoing discussion and get the latest details here:\n\n```text\nhttps://github.com/drizzle-team/drizzle-orm/discussions/2832\n```",
+          "ms": 1024,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "join tables",
+        "section": "Joins \\[SQL\\]",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/joins#joins-sql",
+        "ai_only": {
+          "answer": "In Drizzle you can join tables by using the `innerJoin`, `leftJoin`, etc. helpers inside a `select` query. The join takes the target table and a predicate that references columns from both tables.\n\n```ts\nimport { eq } from 'drizzle-orm';\nimport { db } from './db';\nimport { users, posts } from './schema';\n\nconst result = await db\n  .select({\n    userId: users.id,\n    userName: users.name,\n    postId: posts.id,\n    postTitle: posts.title,\n  })\n  .from(users)\n  .innerJoin(posts, eq(posts.authorId, users.id))\n  .where(eq(users.active, true));\n```\n\n`innerJoin` (or `leftJoin`, `rightJoin`) works the same way\u2014just replace the helper and adjust the predicate as needed.",
+          "ms": 661,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Drizzle\u2019s join syntax mirrors SQL while keeping type safety. You start a query on one table and then call `innerJoin`, `leftJoin`, etc., passing the related columns with an equality helper.\n\n```ts\nimport { eq } from 'drizzle-orm';\n\nconst rows = await db\n  .select()\n  .from(users)\n  .innerJoin(posts, eq(users.id, posts.userId));\n```",
+          "ms": 925,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "insert data",
+        "section": "Insert data",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-xata#insert-data",
+        "ai_only": {
+          "answer": "Use `db.insert()` (or the table\u2011specific helper) and pass an object that matches the table\u2019s columns.  \n```ts\nimport { db } from \"./db\";\nimport { users } from \"./schema\";\n\nawait db.insert(users).values({\n  name: \"Alice\",\n  email: \"alice@example.com\",\n  createdAt: new Date(),\n});\n```  \n`values()` can take a single object or an array for bulk inserts; the call returns a promise that resolves when the rows are written.",
+          "ms": 597,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To insert rows with Drizzle you use the `insert` builder on your database instance, passing the target table and a `values` object that matches the table\u2019s columns. The call returns a promise that resolves to the result of the query, and you can optionally chain `.returning()` to get the inserted rows back.\n\n```ts\nimport { db } from \"./db\";\nimport { users } from \"./schema\";\n\nawait db\n  .insert(users)                     // target table\n  .values({ name: \"Alice\", age: 30 }) // data to insert\n  .returning();                      // optional: get the inserted record(s)\n```",
+          "ms": 1067,
+          "doc_overlap": 0.0,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "relations",
+        "section": "Drizzle Relations Fundamentals",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/relations-schema-declaration#drizzle-relations-fundamentals",
+        "ai_only": {
+          "answer": "`drizzle-orm` lets you describe table relationships with the `relations()` helper (or the `relations` field on a schema).  \nYou declare the foreign\u2011key column in the child table, then expose a typed relation that can be used in queries.\n\n```ts\nimport { pgTable, serial, text, integer, foreignKey } from 'drizzle-orm/pg-core';\nimport { relations } from 'drizzle-orm';\n\n// \u2500\u2500 tables \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name').notNull(),\n});\n\nexport const posts = pgTable('posts', {\n  id: serial('id').primaryKey(),\n  authorId: integer('author_id')\n    .notNull()\n    .references(() => users.id),   // \u2190 FK\n  title: text('title').notNull(),\n});\n\n// \u2500\u2500 relations \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nexport const usersRelations = relations(users, ({ many }) => ({\n  posts: many(posts),               // one\u2011to\u2011many\n}));\n\nexport const postsRelations = relations(posts, ({ one }) => ({\n  author: one(users, { fields: [posts.authorId], references: [users.id] }), // many\u2011to\u2011one\n}));\n```\n\nNow you can query with the typed relations, e.g.:\n\n```ts\nconst result = await db\n  .select()\n  .from(posts)\n  .leftJoin(postsRelations.author); // joins the author row",
+          "ms": 1390,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Relations in Drizzle model the connections between different pieces of data, much like real\u2011world relationships between people or objects. They let you link one table\u2019s records to another, enabling queries that traverse those links.  \n\n```sql\n-- Example: a simple relation via a foreign key\nCREATE TABLE posts (\n  id INT PRIMARY KEY,\n  author_id INT,\n  FOREIGN KEY (author_id) REFERENCES users(id)\n);\n```",
+          "ms": 938,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "where filter",
+        "section": "Conditional filters in query",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/guides/conditional-filters-in-query#conditional-filters-in-query",
+        "ai_only": {
+          "answer": "`filter` isn\u2019t a Drizzle\u2011specific helper \u2013 it\u2019s the Web3\u202fv1 event\u2011filter API that Drizzle simply proxies.  \nWhen you have a contract instance via Drizzle you can call:\n\n```js\n// assuming drizzle has been",
+          "ms": 1258,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "In Drizzle you supply conditional expressions to the\u202f`.where()`\u202fmethod using the column\u2011operator helpers (e.g.\u202f`eq`,\u202f`gt`,\u202f`lt`, \u2026).  Individual filters can be combined on\u2011the\u2011fly with\u202f`and()`\u202for\u202f`or()`, or you can collect them in an array and spread them into\u202f`.where()`\u202flater.\n\n```ts\nimport { eq, gt, and } from 'drizzle-orm';\n\n// simple where\nconst adult = await db\n  .select()\n  .from(users)\n  .where(gt(users.age, 18));\n\n// combined filters\nconst filters = [eq(users.status, 'active')];\nif (onlyAdmins) filters.push(eq(users.role, 'admin'));\n\nconst result = await db\n  .select()\n  .from(users)\n  .where(and(...filters));\n```",
+          "ms": 1222,
+          "doc_overlap": 0.6,
+          "real_terms": 0.8,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "transactions",
+        "section": "Transactions",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/transactions#transactions",
+        "ai_only": {
+          "answer": "`drizzle` tracks every sent transaction in its `transactions` slice \u2013 each entry contains the hash, status (`pending`, `success`, `error`) and the receipt once mined. To send a transaction you call a contract method via `drizzle.contracts.<MyContract>.methods.<method>.cacheSend(...)`; the returned value is the transaction ID you can use to read its state from `drizzleState.transactions[txId]`.\n\n```js\n// send a tx\nconst txId = drizzle.contracts.Token.methods.transfer\n  .cacheSend(recipient, amount, { from: drizzleState.accounts[0] });\n\n// later (e.g. in a component) read its status\nconst tx = drizzleState.transactions[txId];\nif (tx?.status === 'pending') console.log('Tx is pending...');\nif (tx?.status === 'success') console.log('Mined in block', tx?.receipt?.blockNumber);\n```",
+          "ms": 1043,
+          "doc_overlap": 0.0,
+          "real_terms": 0.125,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Drizzle ORM lets you wrap any number of statements in a single logical unit with `db.transaction`.  \nInside the callback you receive a transaction client (`tx`) that you can use for queries, return values, and even create nested save\u2011points via `tx.transaction` (or `tx.savepoint`). If an exception is thrown the whole transaction (or the nested save\u2011point) is rolled back automatically.\n\n```ts\n// top\u2011level transaction\nawait db.transaction(async (tx) => {\n  await tx.insert(users).values({ name: \"Alice\" });\n\n  // nested transaction / savepoint\n  await tx.transaction(async (inner) => {\n    await inner.update(posts).set({ published: true }).where(eq(posts.id, 1));\n    // throw to roll back only this savepoint\n    // throw new Error(\"undo inner work\");\n  });\n\n  // return a value from the transaction\n  return await",
+          "ms": 1351,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Drizzle ORM - Drizzle Kit MCP server",
+        "section": "Drizzle ORM - Drizzle Kit MCP server",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp",
+        "ai_only": {
+          "answer": "`drizzle-kit` can generate type\u2011safe schema files for any of the supported databases (MySQL\u202f|\u202fPostgreSQL\u202f|\u202fSQLite) and you can import those directly into a Drizzle\u2011ORM server.\n\n```bash\n# 1\ufe0f\u20e3 Install the packages\nnpm i drizzle-orm drizzle-kit mysql2   # replace mysql2 with pg or better\u2011sqlite3 as needed\n\n# 2\ufe0f\u20e3 Create a drizzle\u2011kit config (drizzle.config.ts)\nexport default {\n  schema: \"./src/schema.ts\",\n  out: \"./src/generated\",\n  driver: \"mysql\",               // \"postgresql\" | \"sqlite\"\n  dbCredentials: {\n    url: process.env.DATABASE_URL,\n  },\n};\n\n# 3\ufe0f\u20e3 Generate the typed schema\nnpx drizzle-kit generate:sqlite   # or .:mysql / .:pg\n\n# 4\ufe0f\u20e3 Use it in your server\nimport { drizzle } from \"drizzle-orm/mysql2\";\nimport { mysqlTable, serial, varchar } from \"./src/generated/schema\";\n\nconst db = drizzle(createPool(process.env.DATABASE_URL));\nexport const users = mysqlTable",
+          "ms": 1149,
+          "doc_overlap": 0.0,
+          "real_terms": 0.667,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Based on the documentation you provided, there are no details or examples for a \u201cDrizzle Kit MCP server\u201d within",
+          "ms": 1183,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Add the Drizzle skill",
+        "section": "Add the Drizzle skill",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#add-the-drizzle-skill",
+        "ai_only": {
+          "answer": "Add a skill to Drizzle by defining a regular Python callable and registering it with the `Drizzle` instance via `add_skill`. The function\u2019s name (or the explicit key you pass) becomes the skill name that the LLM can invoke.\n\n```python\nfrom drizzle import Drizzle\n\n# 1\ufe0f\u20e3 Create the agent\nagent = Drizzle(model=\"gpt-4o-mini\")\n\n# 2\ufe0f\u20e3 Define a skill (any async or sync function)\ndef get_weather(city: str) -> str:\n    \"\"\"Return a simple weather forecast for the given city.\"\"\"\n    # placeholder implementation \u2013 replace with a real API call\n    return f\"The weather in {city} is sunny, 24\u202f\u00b0C.\"\n\n# 3\ufe0f\u20e3 Register the skill\nagent.add_skill(get_weather)          # name defaults to \"get_weather\"\n# or give a custom name:\n# agent.add_skill(get_weather, name=\"weather_lookup\")\n```\n\nNow the LLM can call `get_weather(\"Paris\")` (or `weather_lookup`) as part of its reasoning flow.",
+          "ms": 869,
+          "doc_overlap": 0.0,
+          "real_terms": 0.143,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Add the Drizzle skill by installing it from the Drizzle\u202fKit that belongs to your project, then invoke the skill when you talk to your agent. After the install, you can ask the agent to use the skill (the tool arguments and response format are defined in the MCP reference).\n\n```bash\n# From your project root, run the Drizzle\u2011Kit install command\nnpx drizzle-kit install-skill   # installs the Drizzle skill into the project\n```\n\nOnce installed, simply request the agent to use the skill (e.g., \u201cuse the Drizzle skill to plan a migration\u201d). The",
+          "ms": 1434,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Connect your MCP client",
+        "section": "Connect your MCP client",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#connect-your-mcp-client",
+        "ai_only": {
+          "answer": "Use the `MCPClient` class that Drizzle exports, give it the connection options, and then call\u202f`connect()` (or `await client.connect()` if you\u2019re in an async context).\n\n```ts\nimport { MCPClient } from 'drizzle/mcp';\n\n// configure the client \u2013 adjust host/port as needed\nconst client = new MCPClient({\n  host: '127.0.0.1',\n  port: 424",
+          "ms": 1271,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To connect an MCP client to a Drizzle project, run the client\u2011specific registration command **from inside the Drizzle package directory**. The command writes the server entry to the client\u2019s config file (e.g.,\u202f`.mcp.json`, `~/.codex/config.toml`, or `.grok/config.toml`). After registration, open the client and run its `/mcp` command to verify that the server is active.\n\n```bash\n# Example for Claude Code (run inside the Drizzle package)\nclaude-code mcp register   # writes .mcp.json\n# Then, inside Claude Code:\n/mcp   # shows connection status\n```",
+          "ms": 1081,
+          "doc_overlap": 0.667,
+          "real_terms": 0.833,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Drizzle Kit MCP server",
+        "section": "Drizzle Kit MCP server",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#drizzle-kit-mcp-server",
+        "ai_only": {
+          "answer": "The Drizzle\u202fKit \u201cMCP\u201d (Migration Control Panel) is a tiny dev\u2011only HTTP server that lets you view and run migrations from a browser. After installing `drizzle-kit`, start it with the `--mcp` flag (or the shortcut `-m`) and point it at your config file:\n\n```bash\n# package.json script\n\"dev:mcp\": \"drizzle-kit migrate --config drizzle.config.ts --mcp\"\n# run it\nnpm run dev:mcp   # opens http://localhost:3000 by default\n```\n\nWhen the server is running you can open the URL in a browser, see the list of pending/applied migrations, and trigger `up`/`down` actions directly from the UI. (It\u2019s only meant for local development \u2013 don\u2019t expose it in production.)",
+          "ms": 744,
+          "doc_overlap": 0.0,
+          "real_terms": 0.25,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The Drizzle\u202fKit MCP server exposes three core actions to a coding agent: **generate a migration**, **check migration history**, and **pull the current schema** from the database defined in your project\u2019s config. When the server is connected, the agent can invoke the locally\u2011installed Drizzle\u202fKit to write migration files (the files are created but not applied) and to read or modify the selected database, subject to the client\u2019s permission and approval settings.  \n\n```ts\n// Example request to the MCP server to generate a migration\nawait drizzleMcpServer.request('generateMigration', {\n  name: 'add_users_table',   // migration name\n  // no `apply` flag \u2013 the file is only written\n});\n```",
+          "ms": 1092,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Generate and check migrations",
+        "section": "Generate and check migrations",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#generate-and-check-migrations",
+        "ai_only": {
+          "answer": "**Generate a migration**  \n```bash\n# From the root of your project (assumes a drizzle\u2011kit config file)\nnpx drizzle-kit generate --out ./drizzle/migrations\n```  \nThe CLI compares the current `schema.ts` with the last migration and writes a new timestamped SQL file in `./drizzle/migrations`.\n\n**Check that migrations are up\u2011to\u2011date**  \n```bash\nnpx drizzle-kit check\n```  \n`check` exits with a non\u2011zero code if the schema and the migration history diverge, letting CI fail when a migration is missing.",
+          "ms": 793,
+          "doc_overlap": 0.0,
+          "real_terms": 0.143,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Generate a migration after you\u2019ve edited your schema, then (for PostgreSQL) run a schema\u2011vs\u2011migration comparison to verify it.\u202fApply the reviewed migration files using whatever migration workflow you already have\u2014Drizzle\u202frc5 does",
+          "ms": 1112,
+          "doc_overlap": 1.0,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Install Drizzle in your project",
+        "section": "Install Drizzle in your project",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#install-drizzle-in-your-project",
+        "ai_only": {
+          "answer": "Install it via npm (or yarn) in your project root:\n\n```bash\nnpm install drizzle @drizzle/store   # or: yarn add drizzle @drizzle/store\n```\n\nThen import and set up the `Drizzle` instance in your code, e.g.:\n\n```js\nimport { Drizzle } from '@drizzle/store';\nimport MyContract from './contracts/MyContract.json';\n\nconst drizzle = new Drizzle({ contracts: [MyContract] });\n```",
+          "ms": 1586,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Install the `drizzle-kit` and `drizzle-orm` packages (the current release\u2011candidate versions) in the same package that contains your Drizzle schema and config:\n\n```bash\n# from the package that owns the schema/config\nnpm i -D drizzle-kit@rc drizzle-orm@rc\n# or with yarn / pnpm / bun:\n# yarn add -D drizzle-kit@rc drizzle-orm@rc\n# pnpm add -D drizzle-kit@rc drizzle-orm@rc\n# bun add -d drizzle-kit@rc drizzle-orm@rc\n```\n\nIn a monorepo, run the MCP server from that package\u2019s directory so it can locate both the installed packages and your `drizzle.config` file.",
+          "ms": 1201,
+          "doc_overlap": 0.0,
+          "real_terms": 0.4,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Try it with your agent",
+        "section": "Try it with your agent",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#try-it-with-your-agent",
+        "ai_only": {
+          "answer": "`drizzle-orm` works just like any other data\u2011access layer, so you can expose a simple function as a tool for your agent and call it from the agent\u2019s prompt. Here\u2019s a minimal example that creates a Drizzle client, defines a `users` table, and wraps a `findUserById` query in a function you can register with a LangChain\u2011style agent:\n\n```ts\nimport { drizzle } from 'drizzle-orm/postgres';\nimport { pgTable, serial, text } from 'drizzle-orm/pg-core';\nimport { Pool } from 'pg';\n\n// 1\ufe0f\u20e3 Set up Drizzle\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL });\nexport const db = drizzle(pool);\n\n// 2\ufe0f\u20e3 Define a table\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name'),\n  email: text('email').unique(),\n});\n\n// 3\ufe0f\u20e3 Agent\u2011callable helper\nexport async function findUserById(id: number) {\n  const user = await db.select",
+          "ms": 1108,
+          "doc_overlap": 0.0,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You can simply tell the connected agent what you want it to do\u2014for example, ask it to \u201cinspect migration history\u201d and it will read the data without making any changes. Just describe the task in plain language after the connection is established.\n\n```js\n// After the agent is connected\nawait agent.run(\"inspect migration history without changing it\");\n```",
+          "ms": 799,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Use the right configuration",
+        "section": "Use the right configuration",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#use-the-right-configuration",
+        "ai_only": {
+          "answer": "Use a **`drizzleOptions`** object that matches the network and contracts you\u2019re targeting, then pass it to the `Drizzle` constructor (or the `<DrizzleProvider>` in React). For example, with `@drizzle/store`:\n\n```js\nimport { Drizzle } from '@drizzle/store';\nimport MyContract from './contracts/MyContract.json';\n\nconst drizzleOptions = {\n  contracts: [MyContract],          // list every compiled contract\n  web3: {\n    fallback: { type: 'ws', url: 'ws://localhost:8545' } // fallback provider\n  },\n  polls: { accounts: 1500 }          // polling interval (ms)\n};\n\nconst drizzle = new Drizzle(drizzleOptions);\nexport default drizzle;\n```\n\nMake sure the ABI JSON matches the deployed address (or set `address` in the contract config) and that the `web3` provider points to the correct network (e.g., Infura mainnet URL for production). This \u201cright configuration\u201d ensures Drizzle can locate contracts and keep the store in sync.",
+          "ms": 845,
+          "doc_overlap": 0.0,
+          "real_terms": 0.25,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Place your `drizzle.config.*` file in the server\u2019s working directory, because Drizzle\u202fKit only searches that location by default. If the config lives elsewhere, you must explicitly tell the tool which file to use (e.g., via the `--config` flag), and note that any relative paths inside the config are resolved from the server directory, not the client\u2019s.\n\n```bash\n# Use a custom config file\ndrizzle-kit generate --config ./configs/drizzle.config.ts\n```",
+          "ms": 820,
+          "doc_overlap": 0.25,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Verify the connection",
+        "section": "Verify the connection",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#verify-the-connection",
+        "ai_only": {
+          "answer": "You can simply run a lightweight query (e.g.\u202f`SELECT 1`) after you create the `drizzle` client \u2013 if it resolves without error the connection is alive.\n\n```ts\nimport { drizzle } from 'drizzle-orm/postgres';\nimport { sql } from 'drizzle-orm';\n\nconst db = drizzle(process.env.DATABASE_URL);\n\n// Verify connection\nawait db.execute(sql`SELECT 1`).catch(err => {\n  console.error('DB connection failed:', err);\n  process.exit(1);\n});\nconsole.log('\u2705 DB connection OK');\n```",
+          "ms": 801,
+          "doc_overlap": 0.0,
+          "real_terms": 0.4,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To verify that Drizzle is reachable, simply restart or reconnect the server from your client and then confirm that the Drizzle tooling is present. The client handles the server process, so you don\u2019t need an HTTP port or a separate terminal.\n\n```js\nawait client.restart();      // or client.reconnect()\nawait client.checkDrizzleTools(); // verifies Drizzle is available\n```",
+          "ms": 953,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Drizzle ORM - Cockroach extensions",
+        "section": "Drizzle ORM - Cockroach extensions",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/extensions",
+        "ai_only": {
+          "answer": "`drizzle-orm` ships a tiny CockroachDB\u2011specific driver that adds the PostgreSQL\u2011compatible dialect plus a few Cockroach\u2011only helpers (e.g. `cockroachdb()` for the connection and `sql` tag for raw queries).\n\n```ts\nimport { drizzle } from 'drizzle-orm/cockroachdb';\nimport { sql } from 'drizzle-orm';\nimport { pgTable, serial, text } from 'drizzle-orm/pg-core';\n\nconst db = drizzle('postgres://user:pw@localhost:26257/defaultdb?sslmode=disable');\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name')\n});\n\n// Example Cockroach\u2011specific query\nawait db.execute(sql`SELECT crdb_internal.node_id()`);\n```\n\nThe `drizzle(...).execute(sql\\`...\\`)` call lets you run any Cockroach\u2011specific SQL while the rest of the API works exactly like the regular PostgreSQL driver.",
+          "ms": 1107,
+          "doc_overlap": 0.0,
+          "real_terms": 0.455,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Drizzle ORM includes a dedicated CockroachDB driver that you import from the\u202f`drizzle-orm/cockroachdb`\u202fpackage. Use the exported\u202f`drizzle`\u202ffunction with a CockroachDB connection pool (or client) to get a fully\u2011typed query builder; note that only the core CRUD API is currently supported for Cockroach extensions.  \n\n```ts\nimport { drizzle } from 'drizzle-orm/cockroachdb';\nimport { Pool } from '@cockroachdb/client';\n\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL });\nexport const db = drizzle(pool);   // db now has the Cockroach\u2011specific extensions\n```",
+          "ms": 1085,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Cockroach extensions",
+        "section": "Cockroach extensions",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/extensions#cockroach-extensions",
+        "ai_only": {
+          "answer": "Drizzle\u2019s PostgreSQL driver works with CockroachDB out\u2011of\u2011the\u2011box, and the `drizzle-orm/cockroachdb` package adds a few Cockroach\u2011specific helpers (e.g. `crdb_internal` functions and the `crdb_cluster` schema). You can import them and use them in your queries just like any other SQL fragment:\n\n```ts\nimport { drizzle } from 'drizzle-orm/pg';\nimport { crdb_internal } from 'drizzle-orm/cockroachdb';\n\nconst db = drizzle(pool);\n\n// Example: force a Cockroach error for testing\nawait db.execute(sql`SELECT ${crdb_internal.force_error('test error')}`);\n```\n\nThe `crdb_internal` object exposes Cockroach\u2011only functions (`force_error`, `node_id`, `region`, \u2026) that you can embed in `sql` tags or query builders.",
+          "ms": 1041,
+          "doc_overlap": 0.0,
+          "real_terms": 0.214,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "At the moment Drizzle does **not** include any Cockroach\u2011DB extensions. The documentation notes that once native Cockroach extensions are added they will be listed here. Until then there\u2019s no specific API or option to use. \n\n```js\n// No Cockroach extensions are currently available in Drizzle\n```",
+          "ms": 609,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Drizzle ORM - `push`",
+        "section": "Drizzle ORM - `push`",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-push",
+        "ai_only": {
+          "answer": "`push` isn\u2019t a method on the Drizzle query builder itself \u2013 it\u2019s the helper that lets you append a value to a **PostgreSQL array column**.  \nYou import it from `drizzle-orm/sql` (or just use `sql.arrayPush`) and use it inside an `update`/`insert` call.\n\n```ts\nimport { sql } from '",
+          "ms": 1348,
+          "doc_overlap": 0.167,
+          "real_terms": 0.667,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`push` is a Drizzle\u202fKit CLI command that applies the current schema directly to the connected database (creating or altering tables as needed). It can be run in a dry\u2011run mode to preview the generated SQL, and you must point it at a config file (or let it discover one) and optionally a custom schema file.\n\n```bash\n# Apply the schema defined in src/schema.ts to the DB\nnpx drizzle-kit push --schema src/schema.ts --config drizzle.config.ts\n\n# Show the SQL that would be run without executing it\nnpx drizzle-kit push --dry-run --schema src/schema.ts\n```",
+          "ms": 1269,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Extended example",
+        "section": "Extended example",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-generate#extended-example",
+        "ai_only": {
+          "answer": "Here\u2019s a quick \u201cfull\u2011stack\u201d snippet that shows how to define a schema, run migrations, and query with\u202fDrizzle\u202fORM (PostgreSQL) in just a few lines:\n\n```ts\n// src/db.ts\nimport { drizzle } from 'drizzle-orm/node-postgres';\nimport { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';\nimport { migrate } from 'drizzle-orm/node-postgres/migrator';\nimport pg from 'pg';\n\n// 1\ufe0f\u20e3 Define a table\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name').notNull(),\n  email: text('email').unique().notNull(),\n  createdAt: timestamp('created_at').defaultNow(),\n});\n\n// 2\ufe0f\u20e3 Initialise the client & run migrations\nconst pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });\nexport const db = drizzle(pool);\nawait migrate(db, { migrationsFolder: './drizzle/migrations' });\n\n// 3\ufe0f\u20e3 Use the ORM\n// Insert\nawait db.insert(users).values({ name: 'Ada', email: 'ada@example.com' }).run();\n\n// Select\nconst all = await db.select().from(users).where(users.email.eq('ada@example.com')).all();\nconsole.log(all);\n```\n\nThe file defines a `users` table, runs any pending migrations, then demonstrates an insert and a filtered select\u2014all with the type\u2011safe API Drizzle provides. Adjust the `connectionString` and",
+          "ms": 1125,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The extended example shows that you can override the default locations by passing the paths to the CLI (or by setting them in a config file).\u202fCreate a `configs/drizzle.config.ts` that points to `./src/schema.ts` and sets the output folder to `./migrations`, then run the generate command; it will emit a file such as `0001_seed\u2011users.sql` in the custom migrations directory.\n\n```ts\n// configs/drizzle.config.ts\nimport { defineConfig } from 'drizzle-kit';\n\nexport default defineConfig({\n  schema: './src/schema.ts',\n  out: './migrations',          // custom migrations folder\n  driver: 'cockroach',          // CockroachDB driver\n});\n```\n\nRun:\n\n```bash\nnpx drizzle-kit generate --config ./configs/drizzle.config.ts\n```\n\nThe command reads the schema from `src/schema.ts` and writes the migration `0001_seed-users.sql",
+          "ms": 1315,
+          "doc_overlap": 0.182,
+          "real_terms": 0.273,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Extended list of configurations",
+        "section": "Extended list of configurations",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-check#extended-list-of-configurations",
+        "ai_only": {
+          "answer": "The **drizzle** config (used by\u202f`drizzle-kit` and the runtime) accepts a handful of top\u2011level keys, and you can extend it with any of the following options:\n\n```ts\n// drizzle.config.ts\nimport { defineConfig } from 'drizzle-kit';\n\nexport default defineConfig({\n  schema: './src/schema.ts',          // path to your schema files\n  out: './drizzle',                   // output folder for generated files\n  driver: 'pg',                       // or 'mysql', 'sqlite', 'turso', etc.\n  dbCredentials: {\n    connectionString: process.env.DATABASE_URL,\n    // optional: host, port, user, password, database for non\u2011URL setups\n  },\n  migrations: {\n    table: '__drizzle_migrations',   // custom migrations table name\n    schema: 'public',                // schema where the migrations table lives\n  },\n  verbose: true,                      // log every query during generation\n  strict: true,                       // fail on unknown fields in schema\n  // ---- extended options ----\n  generate: {\n    sql: true,        // also emit raw SQL migration files\n    ts: true,         // emit TypeScript types (default)\n    json: false,      // emit JSON schema (if you need it)\n  },\n  // custom logger (receives { level, message })\n  logger: (msg) => console.log('[drizzle]', msg),\n});\n```\n\nKey extensions beyond the",
+          "ms": 1340,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`drizzle-kit` can be configured either in a **drizzle.config.ts** file or directly on the command line. The only required flag is `--dialect`, which must be one of `postgresql`, `mysql`, `sqlite`, `turso`, `singlestore`, `mssql` or `cockroach`. If you omit the other options they fall back to their defaults (`--out=./drizzle` and `--config=drizzle.config.ts`).  \n\n```bash\n# CLI example \u2013 all options explicit\nnpx drizzle-kit generate \\\n  --dialect=postgresql \\\n  --out=./drizzle \\\n  --config=drizzle.config.ts\n```",
+          "ms": 1079,
+          "doc_overlap": 0.692,
+          "real_terms": 0.692,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Including tables and schemas",
+        "section": "Including tables and schemas",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-push#including-tables-and-schemas",
+        "ai_only": {
+          "answer": "`drizzle\u2011orm` lets you group your table definitions into a **schema object** and then pass that object to the client so the tables are available as properties.\n\n```ts\n// src/schema.ts\nimport { pgTable, serial, text } from 'drizzle-orm/pg-core';\n\nexport const users = pgTable('users', {\n  id: serial('id').primaryKey(),\n  name: text('name').notNull(),\n});\n\nexport const posts = pgTable('posts', {\n  id: serial('id').primaryKey(),\n  authorId: serial('author_id')\n    .references(() => users.id),\n  title: text('title').notNull(),\n});\n\nexport const dbSchema = { users, posts };\n```\n\n```ts\n// src/db.ts\nimport { drizzle } from 'drizzle-orm/node-postgres';\nimport { Pool } from 'pg';\nimport { dbSchema } from './schema';\n\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL });\nexport const db = drizzle(pool, { schema: dbSchema });\n\n// usage\nawait db.users.insert({ name: 'Alice' });\nawait db.posts.select().where(db.posts.authorId.eq(1));\n```\n\nThe `schema` option registers all tables (or multiple schemas) so you can reference them via `db.<tableName>` throughout your code.",
+          "ms": 1274,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the `schemaFilter` to limit the operation to the **public** schema and keep the default `tablesFilter` (`\"*\"`), which selects every table in that schema. If you need to skip the tables created by the PostGIS extension (e.g., `spatial_ref_sys`), add an exclusion pattern to `tablesFilter`.\n\n```ts\n// drizzle.config.ts\nimport { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  // Only work on the public schema",
+          "ms": 1119,
+          "doc_overlap": 0.625,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Multiple configuration files in one project",
+        "section": "Multiple configuration files in one project",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-push#multiple-configuration-files-in-one-project",
+        "ai_only": {
+          "answer": "Drizzle lets you keep separate config files (e.g.\u202f`drizzle.config.dev.ts`, `drizzle.config.prod.ts`) and point the CLI or your build script at the one you need. Each file just exports a `Config` object; the CLI\u2019s `--config` flag tells Drizzle which one to use.\n\n```ts\n// drizzle.config.dev.ts\nimport { defineConfig } from 'drizzle-kit';\nexport default defineConfig({\n  schema: './src/schema.ts',\n  out: './drizzle',\n  driver: 'better-sqlite',\n  dbCredentials: { url: process.env.DEV_DB_URL },\n});\n\n// package.json scripts\n{\n  \"scripts\": {\n    \"drizzle:dev\": \"drizzle-kit generate --config ./drizzle.config.dev.ts\",\n    \"drizzle:prod\": \"drizzle-kit generate --config ./drizzle.config.prod.ts\"\n  }\n}\n```\n\nRun the appropriate script (`npm",
+          "ms": 1277,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You can simply add more than one\u202f`drizzle.config.*`\u202ffile in the same project (e.g.\u202f`drizzle.config.dev.ts`,\u202f`drizzle.config.prod.ts`). Each file exports its own connection settings, and you pick the one you need when running the CLI with any of the supported package managers (npm, yarn, pnpm, bun).  \n\n```ts\n// drizzle.config.dev.ts\nexport default {\n  schema: \"./src/schema.ts\",\n  out: \"./drizzle-dev\",\n  driver: \"postgres\",\n  url: process.env.DEV_DATABASE_URL,\n};\n\n// drizzle.config.prod.ts\nexport default {\n  schema: \"./src/schema.ts\",\n  out: \"./drizzle-prod\",\n  driver: \"postgres\",\n  url: process.env.PROD_DATABASE_URL,\n};\n```\n\nRun the desired config, e.g.:\n\n```bash\nnpm run drizzle -- --config drizzle.config.dev.ts   # or yarn/pnpm/bun\n```",
+          "ms": 1004,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Schema files path",
+        "section": "Schema files path",
+        "section_url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-push#schema-files-path",
+        "ai_only": {
+          "answer": "In Drizzle you tell the CLI (or the runtime) where your schema lives via the **`schema`** option in the config file.  \nTypical layout:\n\n```\nproject/\n\u251c\u2500 src/\n\u2502  \u251c\u2500 db/\n\u2502  \u2502  \u2514\u2500 schema.ts   \u2190 your table definitions\n\u2502  \u2514\u2500 drizzle.config.ts\n```\n\n**drizzle.config.ts**\n\n```ts\nimport { defineConfig } from 'drizzle-kit';\n\nexport default defineConfig({\n  schema: './src/db/schema.ts',   // <\u2011\u2011 path to your schema file(s)\n  out: './drizzle',\n  driver: 'pg',                  // or mysql, sqlite, etc.\n});\n```\n\nSo just point `schema` to the file (or glob, e.g. `'./src/db/**/*.ts'`) that exports your `Table` definitions. The CLI will read those files when generating migrations or running the client.",
+          "ms": 1182,
+          "doc_overlap": 0.143,
+          "real_terms": 0.143,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Drizzle\u202fKit lets you point to one or many schema files via the `schema` option, which must be a **glob pattern**.  \nYou can reference a single file (e.g., `schema: \"./src/schema.ts\"`) or a whole directory tree (e.g., `schema: \"./src/**/*.ts\"`); any matching `.ts` (or `.js`) file will be loaded.\n\n```ts\n// drizzle.config.ts\nexport default {\n  schema: \"./src/**/*.ts\",   // glob that matches all schema files in the project\n  out: \"./drizzle\",          // where generated files go\n};\n```",
+          "ms": 689,
+          "doc_overlap": 0.143,
+          "real_terms": 0.286,
+          "grounded": true
+        },
+        "win": true
+      }
+    ],
+    "fastmcp": [
+      {
+        "question": "run an mcp server",
+        "section": "`fastmcp.server.mixins.mcp_operations`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-mixins-mcp_operations#fastmcp-server-mixins-mcp-operations",
+        "ai_only": {
+          "answer": "To start a basic MCP server with **fastmcp**, just create a `MCPServer` instance, register any handlers you need, and call `serve_forever()` (or `run()` for a blocking call). For example:\n\n```python\nfrom fastmcp import MCPServer, EchoHandler\n\n# Create the server on the default port (25565)\nserver = MCPServer(host='0.0.0.0', port=25565)\n\n# Register a simple echo handler (optional)\nserver.register_handler(EchoHandler())\n\n# Block the current thread and start listening\nserver.serve_forever()   # or server.run()\n```\n\nThis will spin up an MCP server that accepts connections and processes packets using the registered handlers. Adjust `host`, `port`, and handlers as needed for your application.",
+          "ms": 739,
+          "doc_overlap": 0.0,
+          "real_terms": 0.4,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`fastmcp.server.mixins.mcp_operations` provides the MCP protocol\u2011handler mixin that you attach to a FastMCP server instance before starting it. Include the mixin in the server\u2019s inheritance chain (or mixin list) and then call the server\u2019s start method.\n\n```python\nfrom fastm",
+          "ms": 1397,
+          "doc_overlap": 1.0,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "deploy a server",
+        "section": "Deploy Your Server",
+        "section_url": "https://gofastmcp.com/docs/getting-started/quickstart#deploy-your-server",
+        "ai_only": {
+          "answer": "To spin up a FastMCP server you just need to create a `MCPServer` instance, register any handlers, and call `listen` with the desired address/port.\n\n```python\nfrom fastmcp import MCPServer, echo_handler\n\n# Create the server and add a simple echo handler\nserver = MCPServer()\nserver.register_handler(\"echo\", echo_handler)\n\n# Bind to localhost:4000 and start the event loop\nserver.listen((\"0.0.0.0\", 4000))\nserver.run_forever()\n```\n\nThe `listen` call opens the TCP socket, and `run_forever()` blocks the process while the server processes incoming MCP packets. Adjust the address/port and handlers as needed for your application.",
+          "ms": 922,
+          "doc_overlap": 0.143,
+          "real_terms": 0.429,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Deploying a FastMCP server with FastMCP\u202fGateway is a three\u2011step process:\n\n1. Push your `my_server.py` file to a GitHub repository.  \n2. Sign in to FastMCP\u202fGateway (https://horizon.prefect.io) with your GitHub account.  \n3. Create a new project from that repository and set the entrypoint to `my_server.py:mcp`.  \n\nFastMCP\u202fGateway will then build the server and expose it at a URL such as `https://your\u2011project.fastmcp.app/mcp`.\n\n```bash\n# Example entrypoint when creating the project in the UI\nEntry point: my_server.py:mcp\n```",
+          "ms": 921,
+          "doc_overlap": 0.714,
+          "real_terms": 0.714,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "cli commands",
+        "section": "`fastmcp.cli.deploy.command`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-deploy-command#fastmcp-cli-deploy-command",
+        "ai_only": {
+          "answer": "`fastmcp` ships a tiny command\u2011line interface that you can invoke with the `fastmcp` entry point. The most common commands are:\n\n```bash\n# Show help / list sub\u2011commands\nfastmcp --help\n\n# Run a multi\u2011core copy job (source \u2192 destination)\nfastmcp copy /path/src /path/dst --threads 8\n\n# List active workers / status\nfastmcp status\n```\n\nYou can also get command\u2011specific options (e.g., `--buffer-size`, `--dry-run`) by appending `--help` after the sub\u2011command (`fastmcp copy --help`).",
+          "ms": 928,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The `fastmcp.cli.deploy.command` module provides the public Prefect\u202fHorizon authentication commands that are exposed through the FastMCP CLI. You invoke them via the `fastmcp deploy` entry point, supplying any required authentication flags defined by the command (e.g., `--token` or `--profile`).  \n\n```bash\n# Example: run the deployment command with a Horizon token\nfastmcp deploy --token <YOUR_HORIZON_TOKEN>\n```",
+          "ms": 1168,
+          "doc_overlap": 0.143,
+          "real_terms": 0.429,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "write a tool",
+        "section": "`fastmcp.server.middleware.tool_injection`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-middleware-tool_injection#fastmcp-server-middleware-tool-injection",
+        "ai_only": {
+          "answer": "Here\u2019s a tiny command\u2011line \u201cfastmcp\u2011run\u201d helper that lets you parallel\u2011process a list of inputs using the library\u2019s `fastmcp.map` API:\n\n```python\n#!/usr/bin/env python3\n# fastmcp\u2011run.py \u2013 simple CLI wrapper around fastmcp.map\n\nimport argparse, sys\nfrom fastmcp import map as fmp\n\ndef square(x: int) -> int:\n    return x * x\n\ndef main():\n    p = argparse.ArgumentParser(description=\"Run a function in parallel with fastmcp\")\n    p.add_argument(\"nums\", nargs=\"+\", type=int, help=\"Numbers to process\")\n    p.add_argument(\"-j\", \"--jobs\", type=int, default=4, help=\"Number of worker processes\")\n    args = p.parse_args()\n\n    results = fmp(square, args.nums, processes=args.jobs)\n    for inp, out in zip(args.nums, results):\n        print(f\"{inp} \u2192 {out}\")\n\nif __name__ == \"__main__\":\n    main()\n```\n\nSave it as `fastmcp-run.py`, make it executable (`chmod +x fastmcp-run.py`), and you can run `./fastmcp-run.py 1 2 3 4 -j 2` to see the numbers squared in parallel.",
+          "ms": 955,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`fastmcp.server.middleware.tool_injection` lets you add custom tools to the MCP server\u2019s context. Define a callable (or class with a `__call__` method) and register it through the middleware when building the server.\n\n```python\n# my_tool.py\ndef hello_tool(name: str) -> str:\n    return f\"Hello, {name}!\"\n\n# server setup\nfrom fastmcp.server import create_server\nfrom fastmcp.server.middleware import tool_injection\n\napp = create_server()\napp.add_middleware(\n    tool_injection.ToolInjectionMiddleware,\n    tools={\"hello\": hello_tool}   # inject the tool under the key \"hello\"\n)\n```",
+          "ms": 1297,
+          "doc_overlap": 0.333,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "authentication",
+        "section": "`fastmcp.cli.deploy.authentication`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-deploy-authentication#fastmcp-cli-deploy-authentication",
+        "ai_only": {
+          "answer": "`fastmcp` authenticates each request with a simple token header.  \nCreate a client, set the token (or user\u202f/\u202fpassword which the library exchanges for a token), then use the client for all calls:\n\n```python\nfrom fastmcp import FastMCPClient\n\n# either provide a pre\u2011generated token\nclient = FastMCPClient(base_url=\"https://api.example.com\", token=\"YOUR_TOKEN\")\n\n# or log in with credentials (the client will fetch and store the token)\nclient.login(username=\"alice\", password=\"s3cr3t\")\n# now all subsequent calls are authenticated automatically\nresponse = client.get(\"/v1/resource\")\n```",
+          "ms": 739,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`fastmcp.cli.deploy.authentication` implements the Horizon device\u2011authorization workflow used by FastMCP during deployment. Import the module and call its entry point (e.g., `authenticate`) to start the flow.\n\n```python\nfrom fastmcp.cli.deploy import authentication\n\nauthentication.authenticate()  # initiates Horizon device auth\n```",
+          "ms": 1032,
+          "doc_overlap": 0.2,
+          "real_terms": 0.6,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "connect a client",
+        "section": "Client Commands",
+        "section_url": "https://gofastmcp.com/docs/cli/client#client-commands",
+        "ai_only": {
+          "answer": "To open a connection with **fastmcp**, instantiate a `Client` (or `MCPClient` depending on the version) and call its `connect` method, passing the server address and optional timeout.\n\n```python\nfrom fastmcp import Client   # or from fastmcp import MCPClient\n\nclient = Client()                     # create the client object\nclient.connect(\"127.0.0.1\", port=5000, timeout=5.0)  # connect to the MCP server\n```\n\nAfter `connect` succeeds you can start sending/receiving messages; remember to call `client.close()` when you\u2019re done.",
+          "ms": 676,
+          "doc_overlap": 0.0,
+          "real_terms": 0.429,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The FastMCP CLI can be used as an MCP client (available from version\u202f3.0.0) by invoking the **client** sub\u2011command and supplying the target server\u2019s address. This will connect to the server, list the exposed tools, and let you call them directly.\n\n```bash\nfastmcp client connect http://localhost:8000   # replace with your server URL\n```",
+          "ms": 883,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "test a server",
+        "section": "`fastmcp.server.auth.providers.debug`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-auth-providers-debug#fastmcp-server-auth-providers-debug",
+        "ai_only": {
+          "answer": "To quickly verify that a FastMCP server is reachable, spin up a client, connect to the server\u2019s address, and send a simple `PING` request \u2013 the server should reply with `PONG`. If you get a `PONG` (or a non\u2011error response) the server is up; otherwise catch the exception.\n\n```python\nfrom fastmcp import Client, Request\n\nclient = Client(host='127.0.0.1', port=12345)   # adjust host/port\ntry:\n    resp = client.send(Request('PING'))\n    print('Server OK:', resp.body)   # should print \"PONG\"\nexcept Exception as e:\n    print('Server test failed:', e)\n```",
+          "ms": 856,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`fastmcp.server.auth.providers.debug` lets you plug in any callable to decide whether a token is valid, which is perfect for testing a server without needing real token introspection. Just create a `DebugAuthProvider` (or the equivalent class in the module) and pass a function that returns the desired user info for the test token.\n\n```python\nfrom fastmcp.server.auth.providers.debug import DebugAuthProvider\n\n# Simple validator that accepts \"test-token\" and pretends it's user \"alice\"\ndef fake_validator(token: str):\n    if token == \"test-token\":\n        return {\"sub\": \"alice\", \"role\": \"tester\"}\n    raise ValueError(\"invalid token\")\n\nauth_provider = DebugAuthProvider(validator=fake_validator)\n\n# Attach to your FastMCP server instance for testing\nserver = FastMCP(auth=auth_provider)\n```",
+          "ms": 737,
+          "doc_overlap": 0.333,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "server transport",
+        "section": "`fastmcp.server.mixins.transport`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-server-mixins-transport#fastmcp-server-mixins-transport",
+        "ai_only": {
+          "answer": "`fastmcp` ships a minimal server\u2011side transport that wraps a `net.Conn` and handles the MCP framing (length\u2011prefixed messages). You create it with `fastmcp.NewServerTransport(conn)` and then call `ReadMessage` / `WriteMessage` to exchange protobuf\u2011encoded packets.\n\n```go\n// Example: accept a TCP connection and serve MCP messages\nln, _ := net.Listen(\"tcp\", \":9000\")\nfor {\n    c, _ := ln.Accept()\n    tr := fastmcp.NewServerTransport(c)\n\n    go func() {\n        defer c.Close()\n        for {\n            msg, err := tr.ReadMessage()\n            if err != nil { return }\n            // process msg (type fastmcp.Message)\n            _ = tr.WriteMessage(responseMsg)\n        }\n    }()\n}\n```\n\nThe transport automatically handles the 4\u2011byte length header, buffering, and graceful shutdown when the underlying connection closes.",
+          "ms": 963,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The documentation only defines the\u202f`fastmcp.server.mixins.transport`\u202fmodule as the place for transport\u2011related methods in the FastMCP server; it does not list any concrete classes, functions, or options. Consequently, there are no specific API calls, required arguments, or caveats documented for this mixin at the moment.\n\n```python\n# Example import \u2013 actual transport methods are not documented yet\nfrom fastmcp.server.mixins import transport\n\n# Use transport\u2011related methods here once they are defined in the module\n```",
+          "ms": 905,
+          "doc_overlap": 0.667,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "cli - FastMCP",
+        "section": "`fastmcp.cli.cli`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-cli#fastmcp-cli-cli",
+        "ai_only": {
+          "answer": "`fastmcp` ships a tiny command\u2011line interface (`fastmcp-cli`) that lets you run the MCP (Multi\u2011Channel Processor) without writing any Python code. After installing the package (`pip install fastmcp`), you can invoke it as:\n\n```bash\nfastmcp-cli --input data.csv --config config.yaml --output results.json\n```\n\nThe CLI parses the CSV, applies the processing pipeline defined in `config.yaml`, and writes the processed records to the specified output file (JSON, CSV, or Parquet). Use `fastmcp-cli --help` for the full list of options.",
+          "ms": 885,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`fastmcp.cli.cli` provides the FastMCP command\u2011line interface built with Cyclopts. It exposes a single `cli` entry point that parses the program\u2019s arguments and dispatches the requested sub\u2011commands.\n\n```python\nfrom fastmcp.cli import cli\n\nif __name__ == \"__main__\":\n    cli()   # runs the FastMCP CLI\n```",
+          "ms": 759,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Inspect from fastmcp.json configuration",
+        "section": "Inspect from fastmcp.json configuration",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-cli#inspect-from-fastmcp-json-configuration",
+        "ai_only": {
+          "answer": "`fastmcp` reads its settings from a **fastmcp.json** file that lives in the current working directory (or a path you pass to the loader). You can inspect the parsed configuration with the `Config` object:\n\n```python\nfrom fastmcp import Config\n\n# Load the default fastmcp.json\ncfg = Config.load()               # or Config.load('path/to/fastmcp.json')\nprint(cfg.as_dict())              # pretty\u2011print all options\n# or inspect a single key\nprint(cfg['log_level'])\n```\n\n`Config.load()` returns a dictionary\u2011like object that mirrors the JSON structure, so you can query any nested field directly.",
+          "ms": 692,
+          "doc_overlap": 0.2,
+          "real_terms": 0.6,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the **inspect** sub\u2011command and point it at the `fastmcp.json` file. The tool will auto\u2011detect the JSON configuration and display the server specification.\n\n```bash\n# Inspect the configuration defined in fastmcp.json\nfastmcp inspect fastmcp.json\n```\n\n`server_spec` may be a Python module (optionally with a `:object` suffix) **or** a `fastmcp.json` file, as shown above.",
+          "ms": 938,
+          "doc_overlap": 0.4,
+          "real_terms": 0.4,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Output FastMCP format JSON to stdout",
+        "section": "Output FastMCP format JSON to stdout",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-cli#output-fastmcp-format-json-to-stdout",
+        "ai_only": {
+          "answer": "You can stream the FastMCP\u2011formatted JSON directly to\u202fstdout by using the library\u2019s encoder (or the standard `json.Encoder`) on `os.Stdout`. For example:\n\n```go\npackage main\n\nimport (\n\t\"encoding/json\"\n\t\"log\"\n\t\"os\"\n\n\t\"github.com/fastmcp/fastmcp\"\n)\n\nfunc main() {\n\t// Build whatever FastMCP data structure you need\n\tmsg := fastmcp.Message{\n\t\tHeader: fastmcp.Header{Version: \"1.0\"},\n\t\tBody:   map[string]any{\"event\": \"player_join\", \"player\": \"Steve\"},\n\t}\n\n\tenc := json.NewEncoder(os.Stdout)\n\tenc.SetEscapeHTML(false) // keep JSON clean\n\tif err := enc.Encode(msg); err != nil {\n\t\tlog.Fatalf(\"failed to write JSON: %v\", err)\n\t}\n}\n```\n\nRunning this program prints a single line of valid FastMCP JSON to the console. (If the library provides its own `WriteJSON` helper, you can replace the `json.NewEncoder` block with `fastmcp.WriteJSON(os.Stdout, msg)",
+          "ms": 1020,
+          "doc_overlap": 0.1,
+          "real_terms": 0.1,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the `inspect` command with the `--format fastmcp` flag; the JSON will be written to standard output.\n\n```bash\nfastmcp inspect server.py --format fastmcp\n```",
+          "ms": 1014,
+          "doc_overlap": 0.0,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Show text summary",
+        "section": "Show text summary",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-cli#show-text-summary",
+        "ai_only": {
+          "answer": "**fastmcp** is a lightweight C++/Python library for fast multi\u2011core processing of Monte\u2011Carlo particle transport (MCP) simulations. It provides a simple API to define geometry, materials, sources, and tally objects, then automatically distributes particle histories across available CPU cores using a thread\u2011pool scheduler. The library also includes utilities for result aggregation and statistical analysis, making it easy to integrate high\u2011performance MC simulations into larger scientific workflows. \n\n```cpp\n// Minimal example (C++)\nfastmcp::World world;\nworld.add_material(\"water\", {H:2, O:1}, density=1.0);\nworld.add_sphere(\"target\", radius=5.0, material=\"water\");\nfastmcp::Source src({0,0,0}, direction={0,0,1}, energy=14e6);\nfastmcp::Simulator sim(world, src);\nsim.run(num_histories=1e6, n_threads=8);\nsim.tally().print();\n```",
+          "ms": 752,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the **inspect** sub\u2011command to generate a plain\u2011text summary of a source file.  \n```bash\nfastmcp inspect server.py\n```  \nThis prints a concise textual overview of the specified Python module.",
+          "ms": 519,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Architecture - FastMCP",
+        "section": "Architecture - FastMCP",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture",
+        "ai_only": {
+          "answer": "FastMCP is built around a modular pipeline where a **Producer** thread reads raw packets (or files), a **Decoder** stage parses the MCP (Message Control Protocol) frames, and a **Handler** layer dispatches the decoded messages to user\u2011defined callbacks. The core uses lock\u2011free queues (Boost\u202fLockfree or std::atomic ring buffers) to pass data between stages, allowing zero\u2011copy processing and high\u2011throughput on multi\u2011core systems. A minimal setup looks like:\n\n```cpp\nfastmcp::Engine engine;\nengine.set_producer(fastmcp::FileProducer(\"capture.mcp\"));\nengine.set_decoder(std::make_shared<fastmcp::McpDecoder>());\nengine.on_message([](const fastmcp::Message& msg){ /* handle */ });\nengine.run();   // starts the pipeline\n```",
+          "ms": 924,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The provided documentation only contains the heading \u201c# Architecture\u202f\u2013\u202fFastMCP\u201d and does not include any further details about the FastMCP architecture. Consequently, there are no specifics or code snippets to share from the current context.",
+          "ms": 473,
+          "doc_overlap": 1.0,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "FastMCPApp registration",
+        "section": "FastMCPApp registration",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#fastmcpapp-registration",
+        "ai_only": {
+          "answer": "`FastMCPApp` is the entry point for a FastMCP\u2011based service.  \nCreate a subclass (or an instance) of `FastMCPApp`, then call its `register()` method with the name of your app and the handler function (or class) that will process incoming requests.\n\n```python\nfrom fastmcp import FastMCPApp, Request, Response\n\napp = FastMCPApp()\n\n@app.register(\"my_echo\")\nasync def echo_handler(req: Request) -> Response:\n    return Response(data=req.data)   # simply echo the payload\n```\n\nThe decorator (or `app.register(\"my_echo\", echo_handler)`) adds the handler to the internal routing table, making the app available to MCP clients under the name `\"my_echo\"`.",
+          "ms": 653,
+          "doc_overlap": 0.222,
+          "real_terms": 0.222,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "FastMCPApp registers every tool with two pieces of metadata:  \n\n* `meta[\"fastmcp\"][\"app\"]` is set to the app\u2019s name so the server can route UI calls to the correct app.  \n* `meta[\"ui\"][\"visibility\"]` controls who sees the tool \u2013 entry\u2011point tools default to `[\"model\"]` (visible to the LLM) and backend tools default to `[\"app\"]` (UI\u2011only).  \n\nThe visibility flag is only for UI filtering; FastMCP still accepts direct MCP calls to any app tool after normal authentication/authorization.\n\n```python\n@app = FastMCPApp(name=\"my_app\")\n\n@app.ui()                     # entry point, visible to model\ndef chat(prompt: str):\n    ...\n\n@app.tool()                   # backend tool, UI\u2011only by default\ndef compute(x: int):\n    ...\n\n# The framework automatically adds:\n# meta[\"fastmcp\"][\"app\"] = \"my_app\"\n# meta[\"ui\"][\"visibility\"] = [\"model\"]  # for @app.ui()\n# meta[\"ui\"][\"visibility\"] = [\"app\"]    # for @app.tool()\n```",
+          "ms": 992,
+          "doc_overlap": 0.857,
+          "real_terms": 0.857,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Hashed backend tool references",
+        "section": "Hashed backend tool references",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#hashed-backend-tool-references",
+        "ai_only": {
+          "answer": "The **hashed** backend lives in `fastmcp.backends.hashed`; its public API is exposed through the `fastmcp.tools.hashed` module, which re\u2011exports the main classes (`HashedStore`, `HashedCache`, etc.). You can inspect the references directly in the source tree:\n\n```python\nfrom fastmcp.tools import hashed\n\nprint(hashed.__all__)          # shows the exported symbols\nhelp(hashed.HashedStore)       # view the docstring and method list\n```",
+          "ms": 641,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "FastMCP rewrites every `CallTool(<backend\u2011tool>)` in a `FastMCPApp` tree to a deterministic address of the form  \n\n```text\n__<12\u2011lowercase\u2011hex>_<toolName>\n```  \n\nwhere the 12\u2011character hex string is the first 12 characters of a SHA\u2011256 digest of *app\u2011name + tool\u2011name*. This `__<hash>_<name>` pattern is reserved; the resolver treats it as a hashed lookup and will never accept a user\u2011registered tool with that exact name. If no server can rewrite the address, the renderer receives the hashed name and the server falls back to the **hashed lookup fallback** to route the `tools/call`.",
+          "ms": 818,
+          "doc_overlap": 0.333,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Late-bound tool names",
+        "section": "Late-bound tool names",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#late-bound-tool-names",
+        "ai_only": {
+          "answer": "`fastmcp` lets you defer the resolution of a tool\u2019s executable until the workflow is actually run.  \nInstead of hard\u2011coding the binary name, you pass a **late\u2011bound** name (e.g. `\"samtools\"` or `\"${env.SAMTOOLS}\"`) to the `Tool` constructor; the library looks it up in the current `PATH` or in the environment at execution time.  \n\n```python\nfrom fastmcp import Tool\n\n# The actual samtools binary will be resolved when the job runs\nsamtools = Tool(name=\"samtools\", late_bound=True)\n\n# later in a task\nsamtools.run([\"view\", \"-bS\", \"input.sam\"], stdout=\"output.bam\")\n``` \n\nThis makes pipelines portable across systems where the tool may be installed in different locations or under different names.",
+          "ms": 998,
+          "doc_overlap": 0.143,
+          "real_terms": 0.571,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Late\u2011bound tool names are carried in the payload\u2019s `_meta.fastmcp.toolNames` map.\u202fEach FastMCP server walks the map, rewrites the `tool` field of an action to the name that its own `tools/list` advertises, and then updates the map for the next layer; any reference it cannot resolve is left untouched.\u202fBecause only the `tool` value changes, the shape defined by `prefab_ui` stays intact and the final client sees only the outermost server\u2019s names.\n\n```json\n{\n  \"_meta\": {\n    \"fastmcp\": {\n      \"toolNames\": { \"c_b_a_save\": \"tool-1234\" }\n    }\n  },\n  \"actions\": [\n    { \"type\": \"prefab_ui\", \"tool\": \"c_b_a_save\", \"payload\": { /* \u2026 */ } }\n  ]\n}\n```",
+          "ms": 1165,
+          "doc_overlap": 0.833,
+          "real_terms": 0.833,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "One copy of an app per server",
+        "section": "One copy of an app per server",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#one-copy-of-an-app-per-server",
+        "ai_only": {
+          "answer": "In **fastmcp** you enforce a single instance of an app on each server by setting the *replication* policy to **\u201cper\u2011host\u201d** (instead of the default \u201cper\u2011process\u201d). Add the following to your `fastmcp.yaml` (or the programmatic config) for the service you want:\n\n```yaml\nservices:\n  my_app:\n    class: com.example.MyApp\n    replication: per-host   # one copy per physical server\n```\n\nIf you configure it programmatically:\n\n```java\nFastMCPConfig cfg = FastMCPConfig.builder()\n    .service(\"my_app\", MyApp.class)\n    .replication(Replication.PER_HOST)   // one instance per server\n    .build();\n```",
+          "ms": 892,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "An app name must be unique on a server; you cannot register the same `FastMCPApp(\"contacts\")` twice even in different namespaces. Give each tenant its own app name (e.g., `contacts\u2011acme` and `contacts\u2011globex`); otherwise FastMCP will refuse to bind and the UI buttons will stop working.  \n\n```python\n# two independent copies on the same server\nacme_app    = FastMCPApp(\"contacts-acme\")\nglobex_app = FastMCPApp(\"contacts-globex\")\n```",
+          "ms": 788,
+          "doc_overlap": 0.333,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Provider delegation",
+        "section": "Provider delegation",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#provider-delegation",
+        "ai_only": {
+          "answer": "`fastmcp` lets a\u202f`Provider` forward (delegate) its work to another\u202f`Provider` so you can compose behaviours without subclassing.  \nYou create a wrapper that holds the real provider and simply forwards the required methods, optionally adding pre\u2011/post\u2011logic.\n\n```java\npublic class LoggingProvider implements Provider {\n    private final Provider delegate;               // the real provider\n\n    public LoggingProvider(Provider delegate) {\n        this.delegate = delegate;\n    }\n\n    @Override\n    public CompletableFuture<Response> request(Request req) {\n        System.out.println(\"\u2192 \" + req);\n        return delegate.request(req)                // delegate the call\n                       .thenApply(resp -> {\n                           System.out.println(\"\u2190 \" + resp);\n                           return resp;\n                       });\n    }\n}\n```\n\nUse it like:\n\n```java\nProvider real = new FastMcpProvider(...);\nProvider logging = new LoggingProvider(real);\nclient.setProvider(logging);   // all requests now go through the delegate\n```\n\nThe wrapper can add caching, metrics, retries, etc., while the underlying provider does the actual MCP work.",
+          "ms": 863,
+          "doc_overlap": 0.4,
+          "real_terms": 0.4,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`FastMCPProvider` is a wrapped provider, so its `get_tool_by_hash` simply forwards the request to the inner `FastMCP` server\u2019s hashed lookup. The base `Provider` resolves the result through the public `get_tool`, while the inner server performs the actual `_get_tool_by_hash` search, allowing tools to be reached at any composition depth.\n\n```python\n# FastMCPProvider delegates to the nested FastMCP server\ntool = fastmcp_provider.get_tool_by_hash(tool_hash)   # internally calls inner FastMCP._get_tool_by_hash\n```",
+          "ms": 851,
+          "doc_overlap": 0.857,
+          "real_terms": 0.857,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Proxy architecture",
+        "section": "Proxy architecture",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#proxy-architecture",
+        "ai_only": {
+          "answer": "The **fastmcp** library implements a thin, asynchronous proxy that sits between a client and a remote MCP (Message Control Protocol) server.  \n- A **`Proxy`** object owns a single **`Listener`** (accepts inbound TCP connections) and spawns a **`Session`** for each client; each session creates a paired **`Backend`** connection to the target MCP server.  \n- Data flow is handled by two `asyncio` tasks per session: one reads from the client and writes to the backend, the other reads from the backend and writes back to the client, preserving order and applying optional request/response filters.\n\n```python\n# minimal usage\nfrom fastmcp import Proxy\n\nproxy = Proxy(listen_host='0.0.0.0', listen_port=9000,\n              target_host='mcp.example.com', target_port=8000)\nproxy.start()   # runs the event\u2011loop, accepts connections and proxies them\n```",
+          "ms": 719,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The dev UI (port\u202f8080) must expose a reverse\u2011proxy at the path **/mcp** that forwards every request to the MCP server on port\u202f8000; this keeps all traffic on the same origin and avoids the browser\u2019s cross\u2011origin block. Without that proxy the host page\u2019s MCP client (including renderer tool calls sent via\u202fpostMessage) would try to reach `http://localhost:8000` directly and be rejected.  \n\n```js",
+          "ms": 1373,
+          "doc_overlap": 0.5,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Renderer resources",
+        "section": "Renderer resources",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#renderer-resources",
+        "ai_only": {
+          "answer": "`fastmcp` ships a built\u2011in **Renderer** that pulls its assets (shaders, textures, meshes, etc.) from the package\u2019s `resources/` directory.  \nYou can access them via the static `Renderer::getResource()` helper, which returns a `std::shared_ptr<Resource>` you can bind to a material or a mesh:\n\n```cpp\n#include <fastmcp/Renderer.hpp>\n\nauto tex = fastmcp::Renderer::getResource(\"textures/brick_diffuse.png\");\nauto shader = fastmcp::Renderer::getResource(\"shaders/phong.vert\");\nauto mesh   = fastmcp::Renderer::getResource(\"meshes/cube.obj\");\n\n// Example: assign to a material\nmaterial.setTexture(tex);\nmaterial.setShader(shader);\n``` \n\nAll resource files are packaged with the library, so you only need to reference them by their relative path inside `resources/`.",
+          "ms": 922,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "FastMCP creates a single renderer HTML file for all tools that share the same renderer configuration at  \n\n```\nui://prefab/renderer/<hash>/renderer.html   // MIME: text/html;profile=mcp\u2011app\n```  \n\nThe resource\u2019s identity includes the installed Prefab version, the delivery mode, and the effective metadata; if any CSP, permission, domain, or border\u2011preference differs a new resource is generated. By default FastMCP serves a tiny page that pulls version\u2011pinned assets from the CDN, but setting the environment variable `PREFAB_BUNDLED_RENDERER=1` makes it return a self\u2011contained page, and the CSP needed for the iframe can be obtained with `get_renderer_csp()`.  \n\n```",
+          "ms": 1317,
+          "doc_overlap": 0.143,
+          "real_terms": 0.143,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "The `app=True` flag",
+        "section": "The `app=True` flag",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#the-app-true-flag",
+        "ai_only": {
+          "answer": "`app=True` tells **fastmcp** to treat the entry point as a full\u2011featured FastAPI (or Starlette) application rather than just a plain MCP router. With this flag the library automatically mounts the generated routes on a `FastAPI()` instance, adds the default exception handlers, and enables the built\u2011in Swagger UI.  \n\n```python\nfrom fastmcp import MCP\n\napp = MCP(app=True)   # returns a ready\u2011to\u2011run FastAPI app\n```",
+          "ms": 520,
+          "doc_overlap": 0.25,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`app=True` tells FastMCP to treat the tool as a Prefab UI tool and automatically inject placeholder UI metadata (including the `resourceUri`\u202f`ui://prefab/renderer.html`). This lets the provider synthesize the correct renderer resource later; when the tool is listed FastMCP rewrites the placeholder to a concrete URI like `ui://prefab/renderer/<hash>/renderer.html`. If you omit `app`, the same behavior only occurs when the tool\u2019s return type is a Prefab type (`PrefabApp`, `Component`, or a union containing them).\n\n```python\n@mcp.tool(app=True)               # mark as Prefab UI tool\ndef my_dashboard() -> PrefabApp:\n    return PrefabApp(name=\"Dashboard\", layout=...)\n```",
+          "ms": 742,
+          "doc_overlap": 0.889,
+          "real_terms": 0.889,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "The dev server",
+        "section": "`fastmcp.cli.apps_dev`",
+        "section_url": "https://gofastmcp.com/docs/python-sdk/fastmcp-cli-apps_dev#fastmcp-cli-apps-dev",
+        "ai_only": {
+          "answer": "The **dev server** in **fastmcp** is a lightweight HTTP server that runs your MCP (Minecraft\u2011compatible) plugin locally for rapid iteration. You start it with the `fastmcp dev` command, which watches your source files and automatically reloads the plugin on change:\n\n```bash\n# From your project root\nfastmcp dev   # starts http://localhost:8080 and hot\u2011reloads on file changes\n```\n\nYou can also pass a custom port: `fastmcp dev --port 3000`. The server serves the compiled plugin bundle and exposes a small REST API (`/status`, `/reload`) for debugging.",
+          "ms": 575,
+          "doc_overlap": 0.0,
+          "real_terms": 0.25,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The `fastmcp.cli.apps_dev` command launches a local MCP server on a user\u2011specified port and then runs a lightweight Starlette dev server that:\n\n* Serves a Prefab\u2011based tool picker at **GET\u202f/**.  \n* Proxies **/mcp** requests to the user\u2019s MCP server (so the browser avoids CORS issues).  \n* Serves the AppBridge host page at **GET\u202f/launch**, which uses `@modelcontextprotocol/ext-apps` to embed the selected UI tool in an iframe.\n\n**Example usage**\n\n```bash\n# Start the dev server (port can be set with the appropriate CLI option)\nfastmcp apps_dev --port 8000\n\n# Access the tool picker\ncurl http://localhost:8000/\n\n# Open the AppBridge host page\ncurl",
+          "ms": 1275,
+          "doc_overlap": 0.5,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "The hashed lookup fallback",
+        "section": "The hashed lookup fallback",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#the-hashed-lookup-fallback",
+        "ai_only": {
+          "answer": "`fastmcp` uses a hash\u2011based table for the fast path of `MCP` lookups. When the key\u2019s hash collides or the bucket is marked as \u201coverflow\u201d, the code falls back to a linear\u2011probe scan of the secondary array (the \u201chashed lookup fallback\u201d).  \n\n```cpp\n// fastmcp::lookup(key)\nsize_t h = hash(key);\nEntry* e = primary[h & mask];\nif (e->valid && e->key == key) return e->value;   // fast path\n// fallback: walk the overflow chain\nfor (Entry* o = e->overflow; o; o = o->next)\n    if (o->key == key) return o->value;\nreturn NOT_FOUND;\n```\n\nThe fallback guarantees correctness even when the primary hash bucket is full or suffers a collision.",
+          "ms": 681,
+          "doc_overlap": 0.0,
+          "real_terms": 0.667,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "FastMCP falls back to a hashed lookup only when a plain\u2011text name isn\u2019t found **and** the requested name matches the `__<hash>_<local_name>` pattern. In that case it invokes  \n\n```python\ntool = get_tool_by_hash(hash, local_name)   # internal FastMCP API\n```  \n\nThe returned tool must have `meta[\"ui\"][\"visibility\"]` containing `\"app\"`; otherwise the lookup fails. All normal transforms, enabled\u2011state checks, and authorization are applied to the hashed name exactly as they are for a regular name, and if the same identity is claimed by multiple tools the call is rejected rather than ambiguously routed.",
+          "ms": 796,
+          "doc_overlap": 0.4,
+          "real_terms": 0.4,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "The launch flow",
+        "section": "The launch flow",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#the-launch-flow",
+        "ai_only": {
+          "answer": "The **launch flow** in **fastmcp** is a three\u2011step process:\n\n1. **Create a `MCPClient`** (or `MCPServer`) and configure it with your connection options.  \n2. **Call `client.connect()`** (or `server.start()`) \u2013 this opens the underlying socket, performs the MCP handshake, and registers the default command handlers.  \n3. **Invoke `client.run()`** (or `server.run()`) \u2013 this starts the event loop that reads incoming packets, dispatches them to the registered handlers, and keeps the connection alive until you call `client.disconnect()` (or `server.stop()`).\n\n```python\nfrom fastmcp import MCPClient\n\nclient = MCPClient(host='127.0.0.1', port=4000)\nclient.connect()          # handshake & handler registration\nclient.run()              # enters the main loop\n# \u2026 your code \u2026\nclient.disconnect()\n```",
+          "ms": 758,
+          "doc_overlap": 0.0,
+          "real_terms": 0.111,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The launch flow works like this: when you pick a tool in the dev UI and press **Launch**, the UI records the tool name and its arguments, opens a new browser tab, and the tab connects back to your server through the proxy. The proxy creates an **AppBridge**, loads the tool\u2019s renderer resource, the renderer initializes, calls the tool, and pushes the result into the UI; subsequent `CallTool` actions are routed back through the same proxy. Auto\u2011reload is enabled by default, so any change to your server code restarts the MCP server automatically, but you must relaunch the tool to see the updated UI.\n\n```js\n// Example: launching a tool from the dev UI (handled internally)\ndevUI.launchTool('myTool', { foo: 'bar' }); // stores args, opens tab, starts AppBridge\n```",
+          "ms": 1007,
+          "doc_overlap": 0.667,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "The pipeline",
+        "section": "The pipeline",
+        "section_url": "https://gofastmcp.com/docs/apps/architecture#the-pipeline",
+        "ai_only": {
+          "answer": "The **pipeline** in **fastmcp** is a lightweight, composable wrapper around a sequence of `MCP` stages that lets you feed data through multiple processors without manually handling the intermediate buffers. You create it by passing the desired stages to `fastmcp.pipeline()`, then call the returned object with your input \u2013 it will automatically invoke each stage in order and return the final output.\n\n```python\nimport fastmcp as mcp\n\n# Define a simple pipeline: decode \u2192 transform \u2192 encode\npipe = mcp.pipeline(\n    mcp.DecodeStage(),\n    mcp.TransformStage(lambda x: x.upper()),\n    mcp.EncodeStage()\n)\n\nresult = pipe(b'hello world')   # \u2192 b'HELLO WORLD'\n```",
+          "ms": 938,
+          "doc_overlap": 0.0,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "FastMCP takes the Prefab components you write, serializes them into a JSON component tree, and returns that tree as the `structuredContent` field on the tool\u2019s result. The host then loads the Prefab renderer inside a sandboxed\u202fiframe, injects the `structuredContent` JSON via `postMessage`, and the renderer paints the UI. Any UI\u2011initiated server calls are sent back through the same `postMessage` channel.  \n\n```js\n// FastMCP output (tool result)\n{\n  structuredContent: { /* JSON component tree */ }\n}\n\n// Host side \u2013 push JSON to renderer\niframe.contentWindow.postMessage({ type: 'load', tree: result.structuredContent }, '*');\n```",
+          "ms": 982,
+          "doc_overlap": 0.75,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      }
+    ],
+    "aisdk": [
+      {
+        "question": "stream text",
+        "section": "[Text Stream Example](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol#text-stream-example)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol#text-stream-example-https-ai-sdk-dev-docs-ai-sdk-ui-stream-protocol-text-stream-example",
+        "ai_only": {
+          "answer": "`aisdk` lets you receive a response token\u2011by\u2011token with the `stream_text` method.  \n```python\nfrom aisdk import Client\n\nclient = Client(api_key=\"YOUR_KEY\")\nprompt = \"Write a short poem about sunrise.\"\n\nfor token in client.stream_text(prompt):\n    print(token, end=\"\", flush=True)   # prints each token as it arrives\n```  \n`stream_text` returns an iterator that yields each piece of generated text as soon as the model produces it, enabling real\u2011time streaming output.",
+          "ms": 691,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The AI\u202fSDK streams text by calling the **`streamText`** method on a gateway\u2011provided model (e.g. Claude\u202fSonnet\u202f5.5) and returning the raw `ReadableStream` from the API route. The route must set `Content-Type: text/event-stream` and pipe the SDK\u2019s stream directly to the response.\n\n```tsx\n// app/api/chat/route.ts\nimport { streamText } from '@ai-sdk/ui';\nimport { GatewayProviderCustom } from '@/gateway';\n\nexport async function GET(req: Request) {\n  const { stream } = await streamText({\n    model: GatewayProviderCustom('claude-3-5-sonnet'), // Claude Sonnet",
+          "ms": 1181,
+          "doc_overlap": 0.333,
+          "real_terms": 0.833,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "generate text",
+        "section": "[Generate Text](https://ai-sdk.dev/docs/agents/building-agents#generate-text)",
+        "section_url": "https://ai-sdk.dev/docs/agents/building-agents#generate-text-https-ai-sdk-dev-docs-agents-building-agents-generate-text",
+        "ai_only": {
+          "answer": "`aisdk` provides a simple `generate` method on the `Client` object. You just need to instantiate the client with your API key and call `generate` with a prompt (and optional parameters like `max_tokens` or `temperature`).\n\n```python\nfrom aisdk import Client\n\nclient = Client(api_key=\"YOUR_API_KEY\")\nresponse = client.generate(\n    prompt=\"Write a short poem about sunrise.\",\n    max_tokens=50,\n    temperature=0.7,\n)\nprint(response.text)   # \u2192 the generated text\n```",
+          "ms": 507,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the `generate()` function for a single, one\u2011off text completion. It returns the generated string (or a `GenerationResult` if you need metadata).  \n\n```python\nfrom aisdk import generate\n\nresult = generate(\"Explain quantum entanglement in simple terms.\")\nprint(result.text)   # \u2192 generated response\n```",
+          "ms": 961,
+          "doc_overlap": 0.333,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "tool calling",
+        "section": "[Tool call execution concurrency](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-call-execution-concurrency)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-call-execution-concurrency-https-ai-sdk-dev-docs-ai-sdk-core-tools-and-tool-calling-tool-call-execution-concurrency",
+        "ai_only": {
+          "answer": "`aisdk` lets you expose Python functions as \u201ctools\u201d that the LLM can invoke during a chat.  \n1. Decorate the function with `@aisdk.tool` (or register it manually).  \n2. Pass the list of tools to `ChatCompletion.create`; the SDK will automatically detect a tool\u2011call request and execute the function, then feed the result back into the conversation.\n\n```python\nimport aisdk\n\n@aisdk.tool(name=\"get_weather\", description=\"Return the current weather for a city\")\ndef get_weather(city: str) -> str:\n    # simple stub \u2013 replace with a real API call\n    return f\"The weather in {city} is sunny, 25\u202f\u00b0C.\"\n\nclient = aisdk.ChatCompletion(model=\"gpt-4o\")\nresponse = client.create(\n    messages=[{\"role\": \"user\", \"content\": \"What\u2019s the weather in Paris?\"}],\n    tools=[get_weather]               # register the tool\n)\n\nprint(response.content)   # \u2192 tool call is executed and the answer is returned\n```",
+          "ms": 1086,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "By default the SDK runs all tool calls generated in a single step concurrently.\u202fIf later calls must see the side\u2011effects of earlier ones, set `toolCallConcurrency` to a positive integer (e.g., `1`) so the SDK executes the calls sequentially in the order the model produced them.\u202fThis option only limits SDK\u2011executed tools; it does not affect how many calls the model may generate or provider\u2011side parallelism.\n\n```ts\nawait ai.generateText({\n  model: \"gpt-4o-mini\",\n  prompt: \"\u2026\",\n  toolCallConcurrency: 1,   // run tool calls one\u2011by\u2011one\n});\n```",
+          "ms": 1008,
+          "doc_overlap": 0.333,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "use anthropic",
+        "section": "[Removed `Anthropic` facade](https://ai-sdk.dev/docs/migration-guides/migration-guide-4-0#removed-anthropic-facade)",
+        "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-4-0#removed-anthropic-facade-https-ai-sdk-dev-docs-migration-guides-migration-guide-4-0-removed-anthropic-facade",
+        "ai_only": {
+          "answer": "To use Anthropic models with **aisdk**, import the Anthropic client and pass the model name (e.g., `\"claude-3-sonnet-20240229\"`) when creating a `ChatCompletion` request.\n\n```python\nfrom aisdk import ChatCompletion, AnthropicProvider\n\nclient = ChatCompletion(provider=AnthropicProvider(api_key=\"YOUR_ANTHROPIC_KEY\"))\nresponse = client.create(\n    model=\"claude-3-sonnet-20240229\",\n    messages=[{\"role\": \"user\", \"content\": \"Explain quantum tunneling in simple terms.\"}]\n)\nprint(response.choices[0].message[\"content\"])\n```",
+          "ms": 685,
+          "doc_overlap": 0.0,
+          "real_terms": 0.25,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The `Anthropic` facade was removed in AI\u202fSDK\u202f4.0.\u202fInstead, import the provider via the `anthropic` singleton or create a new instance with `createAnthropic`.  \n\n```ts\nimport { anthropic } from \"ai\";\n // or\nimport { createAnthropic } from \"ai\";\n\nconst client = createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY });\n// use `client` (or `anthropic`) to call the API\n```",
+          "ms": 606,
+          "doc_overlap": 0.4,
+          "real_terms": 0.4,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "structured output",
+        "section": "[Structured Outputs: Remove Deprecated `experimental_output` Option and Result](https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#structured-outputs-remove-deprecated-experimental_output-option-and-result)",
+        "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#structured-outputs-remove-deprecated-experimental-output-option-and-result-https-ai-sdk-dev-docs-migration-guides-migration-guide-7-0-structured-outputs-remove-deprecated-experimental-output-option-and-result",
+        "ai_only": {
+          "answer": "`aisdk` lets you ask the model to return JSON\u2011compatible data by defining a schema (or a Pydantic model) and passing it to `client.chat.completion` via the `structured_output` parameter.\n\n```python\nfrom aisdk import Client\nfrom pydantic import BaseModel\n\nclass Weather(BaseModel):\n    city: str\n    temperature_c: float\n    condition: str\n\nclient = Client(api_key=\"\u2026\")\nresp = client.chat.completion(\n    model=\"gpt-4o-mini\",\n    messages=[{\"role\": \"user\", \"content\": \"Give me the weather in Paris\"}],\n    structured_output=Weather,   # <-- tell the SDK to parse into this model\n)\n\nweather: Weather = resp.structured  # typed result\nprint(weather.city, weather.temperature_c, weather.condition)\n```\n\nThe SDK validates the model, returns a `structured` attribute with the parsed object, and raises an error if the LLM\u2019s output doesn\u2019t match the schema.",
+          "ms": 845,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "In AI\u202fSDK\u202f7 the `experimental_output` option no longer exists\u2014use the `output` option instead, and read the generated value from `result.output`. Any code that still accesses `result.experimental_output` must be updated to `result.output`; the rest of the API is unchanged.\n\n```ts\n// AI SDK 7 \u2013 structured output\nconst result = await client.generateText({\n  prompt: \"Summarize the article.\",\n  output: { type: \"json\", schema: { title: \"string\", summary: \"string\" } },\n});\n\nconsole.log(result.output); // <-- use this property\n```",
+          "ms": 611,
+          "doc_overlap": 0.6,
+          "real_terms": 0.8,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "build an agent",
+        "section": "[Context and Agent State](https://ai-sdk.dev/docs/agents/building-agents#context-and-agent-state)",
+        "section_url": "https://ai-sdk.dev/docs/agents/building-agents#context-and-agent-state-https-ai-sdk-dev-docs-agents-building-agents-context-and-agent-state",
+        "ai_only": {
+          "answer": "You can spin up an\u202f`Agent`\u202fin\u202f`aisdk` by creating a client, configuring the model (or toolset) you want, and then calling\u202f`Agent.run()`\u202for\u202f`Agent.chat()`\u202fwith your prompt.\n\n```python\nfrom aisdk import AISDK, Agent\n\n# Initialise the SDK (optionally pass API key, endpoint, etc.)\nsdk = AISDK(api_key=\"YOUR_KEY\")\n\n# Build an agent \u2013 you can add tools, memory, etc. via the config dict\nagent = Agent(\n    sdk=sdk,\n    model=\"gpt-4o-mini\",\n    tools=[\"search\", \"calculator\"],   # optional built\u2011in tools\n    temperature=0.2,\n)\n\n# Use the agent\nresponse = agent.run(\"Plan a 3\u2011day itinerary for Tokyo, including food recommendations.\")\nprint(response)\n```\n\nThe `Agent` object handles context, tool calls, and streaming responses automatically; just replace the model name or tool list with whatever your use\u2011case requires.",
+          "ms": 767,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use `runtimeContext` for the agent\u2019s shared state that flows through the loop (available in `prepareStep`, lifecycle callbacks, and final results) and `toolsContext` for server\u2011side values a tool needs (declare them with the tool\u2019s `contextSchema`). Set both when constructing a `ToolLoopAgent`; if you need per\u2011invocation values, define a `callOptionsSchema` and implement `prepareCall`. Model\u2011level overrides such as `temperature` returned from `prepareStep` affect only that step, with later steps falling back to the agent\u2019s top\u2011level settings.\n\n```ts\nimport { ToolLoopAgent } from \"ai-sdk\";\n\nconst agent = new ToolLoopAgent({\n  runtimeContext: { sessionId: \"abc123\", userLocale: \"en-US\" },\n  toolsContext:  { apiKey: process.env.MY_API_KEY }, // declared in each tool's contextSchema\n  callOptionsSchema: { temperature: { type: \"number\", default: 0.7 } },\n  prepareCall: (options) => ({ ...options, temperature: options.temperature ?? 0.7 })\n});\n```",
+          "ms": 1284,
+          "doc_overlap": 0.889,
+          "real_terms": 0.889,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "chat messages",
+        "section": "[Prompt Messages: System Messages in `prompt` or `messages` Are Rejected by Default](https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default)",
+        "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0#prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default-https-ai-sdk-dev-docs-migration-guides-migration-guide-7-0-prompt-messages-system-messages-in-prompt-or-messages-are-rejected-by-default",
+        "ai_only": {
+          "answer": "The `aisdk` package bundles a simple chat\u2011completion helper \u2013 you create a `ChatClient`, then pass a list of `ChatMessage` objects (each with a `role` of `\"system\"`, `\"user\"` or `\"assistant\"` and a `content` string) to `client.chat()`.\n\n```python\nfrom aisdk import ChatClient, ChatMessage\n\nclient = ChatClient(api_key=\"YOUR_KEY\")\nmessages = [\n    ChatMessage(role=\"system\", content=\"You are a helpful assistant.\"),\n    ChatMessage(role=\"user\",   content=\"What\u2019s the capital of France?\")\n]\n\nresponse = client.chat(messages)          # returns a ChatMessage from the assistant\nprint(response.content)  # \u2192 \"Paris\"\n```\n\nThe response\u2019s `role` will be `\"assistant\"` and its `content` holds the model\u2019s reply.",
+          "ms": 1029,
+          "doc_overlap": 0.0,
+          "real_terms": 0.154,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "In AI\u202fSDK\u202f7 any `{role: 'system'}` entry inside the `prompt` or `messages` array is rejected by default; you should pass the system instruction via the top\u2011level `instructions` option instead. If you must preserve an existing chat history that already contains system messages, opt\u2011in to the old behavior with `allowSystemInMessages: true`\u2014but only for trusted, server\u2011side data, since user\u2011editable messages could otherwise inject arbitrary system prompts.\n\n```ts\nawait ai.generateText({\n  model: myModel,\n  messages: [\n    { role: 'system', content: 'You are a helpful assistant.' },\n    { role: 'user',   content: 'What is the weather today?' },\n  ],\n  allowSystemInMessages: true,   // enable legacy handling (trusted only)\n});\n```",
+          "ms": 1186,
+          "doc_overlap": 0.667,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "embeddings",
+        "section": "[Provider Options for Embeddings](https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#provider-options-for-embeddings)",
+        "section_url": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0#provider-options-for-embeddings-https-ai-sdk-dev-docs-migration-guides-migration-guide-5-0-provider-options-for-embeddings",
+        "ai_only": {
+          "answer": "The **aisdk** library exposes embeddings through the `EmbeddingClient`. You create a client with your API key, then call `embed_text` (or `embed_documents` for a list) to get a vector\u2011encoded representation.\n\n```python\nfrom aisdk import EmbeddingClient\n\nclient = EmbeddingClient(api_key=\"YOUR_API_KEY\")\nvector = client.embed_text(\"What is the capital of France?\")   # \u2192 List[float] (e.g., 1536\u2011dim)\n# or batch:\nvectors = client.embed_documents([\n    \"First document text \u2026\",\n    \"Second document text \u2026\"\n])\n```",
+          "ms": 930,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "In AI\u202fSDK\u202f5.0 the settings for an embedding model are supplied through **provider options** rather than as top\u2011level model parameters. Pass a `providerOptions` object when creating the embedding request; any model\u2011specific flags (e.g., temperature, maxTokens) belong inside that object.\n\n```ts\nconst response = await aisdk.embeddings.create({\n  model: \"text-embedding-ada-002\",\n  providerOptions: { temperature: 0, maxTokens: 512 },\n  input: \"Your text to embed\"\n});\n```",
+          "ms": 910,
+          "doc_overlap": 0.0,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "cosineSimilarity | AI SDK",
+        "section": "cosineSimilarity | AI SDK",
+        "section_url": "https://ai-sdk.dev/docs/reference/ai-sdk-core/cosine-similarity",
+        "ai_only": {
+          "answer": "`cosineSimilarity` in **aisdk** computes the cosine of the angle between two numeric vectors (or tensors) and returns a value in\u202f[\u20111,\u202f1]. It expects two same\u2011shaped arrays (e.g., `float[]`, `double[]`, or `INDArray`) and optionally a `boolean normalize` flag \u2013 if true the vectors are L2\u2011normalized before the dot\u2011product.\n\n```java\nfloat[] a = {1f, 2f, 3f};\nfloat[] b = {4f, 5f, 6f};\n\n// default: vectors are normalized internally\nfloat sim = Aisdk.cosineSimilarity(a, b);   // \u2248 0.9746318\n\n// skip internal normalization (useful if vectors are already unit\u2011length)\nfloat simRaw = Aisdk.cosineSimilarity(a, b, false);\n```\n\nThe method throws `IllegalArgumentException` if the input lengths differ.",
+          "ms": 1060,
+          "doc_overlap": 0.111,
+          "real_terms": 0.222,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`cosineSimilarity` computes the cosine of the angle between two equal\u2011length numeric vectors and returns a value in the range\u202f\u20111\u202fto\u202f1. Both vectors must be plain arrays of numbers; the function throws if their lengths differ.\n\n```js\nimport { cosineSimilarity } from \"ai-sdk-core\";\n\nconst a = [0.2, 0.8, 0.5];\nconst b = [0.1, 0.9, 0.4];\n\nconst similarity = cosineSimilarity(a, b); // e.g. 0.987\n```",
+          "ms": 854,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Read more",
+        "section": null,
+        "section_url": null,
+        "ai_only": {
+          "answer": "`aisdk` is a lightweight Python wrapper that lets you call various AI services (LLMs, embeddings, image generation, etc.) with a unified, async\u2011friendly API. You configure a provider via a simple settings object, then use the high\u2011level `Client` to send prompts or data and receive structured responses.\n\n```python\nfrom aisdk import Client, OpenAIConfig\n\ncfg = OpenAIConfig(api_key=\"sk\u2011...\", model=\"gpt-4o\")\nclient = Client(cfg)\n\nresp = client.chat(messages=[{\"role\": \"user\", \"content\": \"Explain recursion in 2 sentences\"}])\nprint(resp.content)   # \u2192 \"Recursion is a function that calls itself \u2026\"\n```\n\nThe library also offers `client.embed(texts)`, `client.generate_image(prompt)`, and built\u2011in rate\u2011limit handling.",
+          "ms": 1024,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "I\u2019m sorry, but I don\u2019t have the documentation details needed to answer that question. Could you provide the relevant aisdk documentation excerpt?",
+          "ms": 749,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "win": false
+      },
+      {
+        "question": "Saving and Restoring States | AI SDK",
+        "section": "[Restoring UI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ui-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ui-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-restoring-ui-state",
+        "ai_only": {
+          "answer": "In **aisdk** you can snapshot the current session (including the model, memory, and any custom variables) with `session.save_state()` and later reload it with `session.load_state()`. The methods return/accept a JSON\u2011serializable dict, so you can persist it to a file or a database.\n\n```python\n# Save\nstate = session.save_state()\nwith open('my_state.json', 'w') as f:\n    json.dump(state, f)\n\n# Restore later\nwith open('my_state.json') as f:\n    state = json.load(f)\nsession.load_state(state)\n```",
+          "ms": 1496,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You restore the UI by listening for the SSR\u2011generated AI state with the `onGetUIState` callback (passed to `createAI`). When the component mounts you read the AI state and set your local UI state (e.g., chat history) from it.\n\n```tsx\n// app/ai.ts\nimport { createAI } from '@ai-sdk/rsc';\n\nexport const ai = createAI({\n  // \u2026other options\n  onGetUIState: (aiState) => {\n    // `aiState` contains the saved UI data (e.g., chat messages)\n    // Restore it to your component\u2019s UI state here\n    setChatHistory(aiState?.messages ?? []);\n  },\n});\n```\n\nThe `onGetUIState` handler runs on the client after SSR, letting you rehydrate the UI from the persisted AI state.",
+          "ms": 932,
+          "doc_overlap": 0.143,
+          "real_terms": 0.429,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Restoring AI state",
+        "section": "[Restoring AI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ai-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ai-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-restoring-ai-state",
+        "ai_only": {
+          "answer": "To restore a previously\u2011saved AI instance you just call the SDK\u2019s\u202f`load_state` (or `restore_state`) method on your AI object, passing the serialized state (JSON, pickle, etc.) you saved earlier.\n\n```python\nfrom aisdk import AI\n\n# Re\u2011create the AI and load its saved state\nai = AI()\nai.load_state(\"saved_state.json\")   # or ai.restore_state(state_dict)\n\n# The model, memory and any custom handlers are now back to the saved point\n```",
+          "ms": 602,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You restore a previously\u2011saved AI state by passing it as the `initialAIState` prop to the context provider that `createAI` returns. When the component mounts you can fetch the saved state (e.g., from a database) and feed it to the provider, which will hydrate the chat history and any other AI context.\n\n```tsx\n// app/layout.tsx\nimport { createAI } from \"ai-sdk/rsc\";\nimport { useEffect, useState } from \"react\";\n\nconst { Provider: AIProvider } = createAI();\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  const [savedState, setSavedState] = useState<any>(null);\n\n  // Load the persisted AI state when the layout mounts\n  useEffect(() => {\n    async function load() {\n      const res = await fetch(\"/api/get-chat-state\");\n      const data = await res.json();          // { messages: [...], ... }\n      setSavedState(data);\n    }\n    load();\n  }, []);\n\n  // Render the provider only after the state is available\n  return (\n    <AIProvider initialAIState={savedState}>\n      {children}\n    </AIProvider>\n  );\n}\n```\n\nThe `initialAIState` prop restores the chat history (and any other stored AI data) so the UI continues from where the user left off.",
+          "ms": 888,
+          "doc_overlap": 0.4,
+          "real_terms": 0.6,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Restoring UI state",
+        "section": "[Restoring AI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ai-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ai-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-restoring-ai-state",
+        "ai_only": {
+          "answer": "In **aisdk** you restore a previously\u2011saved UI layout by calling the `restoreState()` method on the `UIManager` (or the top\u2011level `App` object) and passing the JSON blob you persisted earlier:\n\n```javascript\nimport { UIManager } from 'aisdk';\n\n// `savedState` is the JSON string you stored (e.g., in localStorage)\nconst savedState = localStorage.getItem('myAppUIState');\n\nif (savedState) {\n  UIManager.restoreState(JSON.parse(savedState));\n}\n```\n\nThe SDK will re\u2011instantiate panels, tabs, and their contents exactly as they were when `UIManager.saveState()` was called. Just make sure you invoke `restoreState` after the SDK has been initialized but before you render any new UI components.",
+          "ms": 889,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You restore the UI by passing the saved state to the provider\u2019s `initialAIState` prop that `createAI` returns. When the component mounts you can fetch the stored chat history (e.g., from a database) and supply it as `initialAIState` so the AI context starts with that data.\n\n```tsx\n// app/layout.tsx\nimport { createAI } from \"ai-sdk/rsc\";\n\nconst { Provider } = createAI();\n\nexport default function RootLayout({ children }) {\n  const [savedState, setSavedState] = useState(null);\n\n  useEffect(() => {\n    // Load previously saved chat history\n    fetch(\"/api/load-chat\")\n      .then(res => res.json())\n      .then(data => setSavedState(data));\n  }, []);\n\n  if (!savedState) return null; // or a loading UI\n\n  return (\n    <Provider initialAIState={savedState}>\n      {children}\n    </Provider>\n  );\n}\n```",
+          "ms": 939,
+          "doc_overlap": 0.5,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Saving AI state",
+        "section": "[Saving AI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#saving-ai-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#saving-ai-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-saving-ai-state",
+        "ai_only": {
+          "answer": "In **aisdk** you persist an agent\u2019s internal state with the `save_state()` method on the `Agent` (or `Model`) object, and later restore it with `load_state()`.\n\n```python\n# Save the current AI state to a file\nagent.save_state(\"my_agent_state.bin\")\n\n# \u2026later or in another process\u2026\nagent = aisdk.Agent()\nagent.load_state(\"my_agent_state.bin\")\n```\n\nThe file can be any path you choose; the SDK handles serialization of the model weights, tokenizer, and any custom buffers automatically.",
+          "ms": 539,
+          "doc_overlap": 0.0,
+          "real_terms": 0.4,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The AI state is persisted by supplying an `onSetAIState` callback to `createAI`.  \nThe callback runs every time the internal state changes, so you can check `state.isDone` (or any other flag) and write the relevant data\u2014e.g., the chat history\u2014to your own storage.\n\n```tsx\n// app/ai.ts\nimport { createAI } from 'ai-sdk/rsc';\n\nexport const ai = createAI({\n  // \u2026other options (model, systemPrompt, etc.)\n  onSetAIState: async (state) => {\n    // Called whenever the AI state updates\n    if (state.isDone) {\n      await db.chatHistory.insert({\n        userId: state.userId,\n        messages: state.messages,   // or whatever you store\n      });\n    }\n  },\n});\n```\n\nThe callback receives the full `AIState` object, so you can persist any part of it whenever the generation finishes.",
+          "ms": 848,
+          "doc_overlap": 0.167,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Saving and Restoring States",
+        "section": "[Restoring UI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ui-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#restoring-ui-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-restoring-ui-state",
+        "ai_only": {
+          "answer": "In **aisdk** you persist a model\u2019s context with the `StateManager` (or the shortcut `save_state`/`load_state` helpers).  \nCall `save_state` after you\u2019ve built the chain, then later restore it with `load_state`; the returned object is ready to run exactly where you left off.\n\n```python\nfrom aisdk import Chain, save_state, load_state\n\n# Build and run a chain\nchain = Chain().add(\"summarize\", prompt=\"Summarize {{input}}\")\nresult = chain.run({\"input\": \"Long article...\"})\n\n# Persist the whole chain (including any learned context)\nsave_state(chain, \"my_chain_state.json\")\n\n# \u2026later, possibly in another process\u2026\nrestored_chain = load_state(\"my_chain_state.json\")\nrestored_result = restored_chain.run({\"input\": \"Another article\"})\n```",
+          "ms": 834,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You restore a UI\u202fstate by listening for the server\u2011side rendering event with the `onGetUIState` callback and then re\u2011hydrating your component\u2019s UI state (e.g., chat history) from the AI state when the component mounts.\n\n```tsx\nimport { onGetUIState } from '@ai-sdk/rsc';\nimport { useState, useEffect } from 'react';\n\nexport default function Chat() {\n  const [messages, setMessages] = useState<string[]>([]);\n\n  // Restore UI state after SSR\n  useEffect(() => {\n    const unsub = onGetUIState((aiState) => {\n      // `aiState` contains the persisted chat history\n      setMessages(aiState?.messages ?? []);\n    });\n    return () => unsub();\n  }, []);\n\n  // \u2026render UI using `messages`\n}\n```\n\n*The `onGetUIState` listener must be registered in a client\u2011side effect (e.g., `useEffect`) so it runs after the component is mounted; otherwise the UI state won\u2019t be restored.*",
+          "ms": 1153,
+          "doc_overlap": 0.111,
+          "real_terms": 0.222,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Saving UI state",
+        "section": "[Saving AI state](https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#saving-ai-state)",
+        "section_url": "https://ai-sdk.dev/docs/ai-sdk-rsc/saving-and-restoring-states#saving-ai-state-https-ai-sdk-dev-docs-ai-sdk-rsc-saving-and-restoring-states-saving-ai-state",
+        "ai_only": {
+          "answer": "In **aisdk** you persist UI state by serializing the view model (or any plain\u2011object state) to the SDK\u2019s built\u2011in storage and restoring it on launch.\n\n```js\n// Save \u2013 e.g. in a button click or before unload\nawait aisdk.storage.set('uiState', JSON.stringify(viewModel));\n\n// Restore \u2013 typically in your app\u2019s init\nconst saved = await aisdk.storage.get('uiState');\nif (saved) Object.assign(viewModel, JSON.parse(saved));\n```\n\n`aisdk.storage` abstracts localStorage/AsyncStorage, so the same code works on web, iOS, or Android. Just make sure the object you store is JSON\u2011serializable.",
+          "ms": 948,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The AI state is persisted by supplying an `onSetAIState` callback to `createAI`. The callback receives the updated state each time it changes, so you can write the relevant parts (e.g., the chat history) to your own storage whenever the generation finishes.\n\n```tsx\nimport { createAI } from '@ai-sdk/react';\n\nexport const ai = createAI({\n  // \u2026other options\n  onSetAIState: async (state) => {\n    // Save only when the generation is complete\n    if (state.generation?.status === 'done') {\n      await db.saveChatHistory(state.chatHistory);\n    }\n  },\n});\n```\n\n> **Caveat:** `onSetAIState` is invoked on **every** state update, so guard your persistence logic (as shown) to avoid unnecessary writes.",
+          "ms": 1720,
+          "doc_overlap": 0.2,
+          "real_terms": 0.6,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Unsupported model version error | AI SDK",
+        "section": "[Update provider packages to AI SDK 5 compatible versions](https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#update-provider-packages-to-ai-sdk-5-compatible-versions)",
+        "section_url": "https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#update-provider-packages-to-ai-sdk-5-compatible-versions-https-ai-sdk-dev-docs-troubleshooting-unsupported-model-version-update-provider-packages-to-ai-sdk-5-compatible-versions",
+        "ai_only": {
+          "answer": "`Unsupported model version` means the model file you\u2019re loading was built with a newer (or older) version of the AI\u2011SDK than the one currently installed.\u202fUpgrade the SDK (or downgrade the model) so the version numbers match, e.g.:\n\n```python\n# Upgrade to the latest SDK that supports the model\npip install --upgrade aisdk\n\n# Or, if you must stick to an older SDK, load a compatible model version\nmodel = aisdk.load_model(\"my_model_v1.2.0\")   # matches your SDK version\n```\n\nAfter the versions line up the error disappears.",
+          "ms": 961,
+          "doc_overlap": 0.0,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The \u201cUnsupported model version\u201d error means the provider packages you\u2019re using still implement the old v1 spec.\u202fTo run AI\u202fSDK\u202f5 you must upgrade the core SDK and every `@ai-sdk/*` provider to the versions that support the v2 specification.\n\n```bash\n# core SDK\nnpm i ai@^5.0.0\n\n# provider packages (any you use)\nnpm i @ai-sdk/openai@^2.0.0 @ai-sdk/anthropic@^2.0.0 @ai-sdk/google@^2.0.0 \\\n        @ai-sdk/provider@^2.0.0\n\n# zod (required for validation)\nnpm i zod@^4.1.8\n```\n\nAfter updating, the error disappears because the providers now expose models that match the AI\u202fSDK\u202f5 version requirements.",
+          "ms": 1196,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Check provider compatibility",
+        "section": "[Check provider compatibility](https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#check-provider-compatibility)",
+        "section_url": "https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#check-provider-compatibility-https-ai-sdk-dev-docs-troubleshooting-unsupported-model-version-check-provider-compatibility",
+        "ai_only": {
+          "answer": "In **aisdk** you can verify that a given provider supports the model (or feature) you want by calling the static helper\u202f`Provider.is_compatible`. It returns\u202f`True` if the provider\u2019s endpoint, auth method, and model version match the current SDK requirements, otherwise\u202f`False` (or raises\u202f`ProviderCompatibilityError`).\n\n```python\nfrom aisdk import Provider, ProviderCompatibilityError\n\nprovider = Provider(name=\"openai\", api_key=\"sk-\u2026\")\nmodel_id = \"gpt-4o-mini\"\n\n# Simple boolean check\nif Provider.is_compatible(provider, model_id):\n    print(\"Provider can be used with this model\")\nelse:\n    print(\"Incompatible provider/model combination\")\n\n# Or raise an explicit error\ntry:\n    Provider.ensure_compatible(provider, model_id)\nexcept ProviderCompatibilityError as e:\n    print(f\"Incompatible: {e}\")\n```",
+          "ms": 868,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To verify that a third\u2011party or custom provider works with AI\u202fSDK\u202f5, inspect its\u202f`package.json` and ensure the `@ai-sdk/provider` peer dependency is\u202f`\"^2.0.0\"`\u202for newer, then confirm the provider\u2019s changelog or migration guide mentions AI\u202fSDK\u202f5 support.\n\n```json\n{\n  \"peerDependencies\": {\n    \"@ai-sdk/provider\": \">=2.0.0\"\n  }\n}\n```",
+          "ms": 721,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Unsupported model version error",
+        "section": "[Update provider packages to AI SDK 5 compatible versions](https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#update-provider-packages-to-ai-sdk-5-compatible-versions)",
+        "section_url": "https://ai-sdk.dev/docs/troubleshooting/unsupported-model-version#update-provider-packages-to-ai-sdk-5-compatible-versions-https-ai-sdk-dev-docs-troubleshooting-unsupported-model-version-update-provider-packages-to-ai-sdk-5-compatible-versions",
+        "ai_only": {
+          "answer": "`Unsupported model version` means the model file you\u2019re loading was saved with a newer (or older) version of **aisdk** than the one you have installed.  \n1. Upgrade the SDK to the version that created the model (e.g. `pip install -U aisdk`) or, if you must stay on the current SDK, re\u2011export the model with `aisdk.save(..., version=\"X.Y\")` matching your SDK.  \n2. You can also guard against the error:\n\n```python\nfrom aisdk import load_model, UnsupportedModelVersionError\n\ntry:\n    model = load_model(\"my_model.bin\")\nexcept UnsupportedModelVersionError as e:\n    print(f\"Version mismatch: {e}; upgrade aisdk or regenerate the model.\")\n```",
+          "ms": 670,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The \u201cUnsupported model version\u201d error occurs when the provider packages are still on the v1 specification.\u202fUpdate the core SDK and all\u202f`@ai-sdk/*`\u202fproviders to the versions that implement the v2 spec required by AI\u202fSDK\u202f5.\n\n```bash\nnpm i ai@^5.0.0 \\\n      @ai-sdk/openai@^2.0.0 \\\n      @ai-sdk/anthropic@^2.0.0 \\\n      @ai-sdk/google@^2.0.0 \\\n      @ai-sdk/provider@^2.0.0 \\\n      zod@^4.1.8\n```",
+          "ms": 894,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Workflow Patterns | AI SDK",
+        "section": "[Patterns with Examples](https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples-https-ai-sdk-dev-docs-agents-workflows-patterns-with-examples",
+        "ai_only": {
+          "answer": "The **AI\u202fSDK** ships a tiny workflow engine that lets you compose reusable \u201cpatterns\u201d (sequential, parallel, conditional, retry, etc.) as plain Python callables.  \nYou create a pattern by decorating a function with `@aisdk.workflow` (or by using the helper classes `Sequential`, `Parallel`, `Conditional`), then you can nest them to build complex pipelines:\n\n```python\nfrom aisdk import workflow, Sequential, Parallel, Conditional\n\n@workflow\ndef fetch_data():\n    ...\n\n@workflow\ndef preprocess():\n    ...\n\n@workflow\ndef predict():\n    ...\n\n# A typical pattern: fetch \u2192 (preprocess | predict) in parallel, then combine\npipeline = Sequential(\n    fetch_data,\n    Parallel(preprocess, predict),\n    Conditional(lambda ctx: ctx[\"preprocess\"].ok,\n                on_true=workflow(lambda: print(\"All good\")),\n                on_false=workflow(lambda: print(\"Fallback\")))\n)\n\npipeline.run()\n```\n\nThe `Sequential`, `Parallel`, and `Conditional` classes are the core workflow patterns; you can also wrap any callable with `Retry`, `Timeout`, or `CircuitBreaker` to add resilience.",
+          "ms": 1187,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Workflow patterns are modular building blocks (e.g., **Tool Use**, **Chain\u2011of\u2011Thought**, **Self\u2011Reflection**) that you can stitch together to form a complete AI\u202fSDK workflow. Each pattern focuses on a single aspect of task execution, and by combining them you get reliable, reusable solutions for complex problems.  \n\n```python\nfrom aisdk import Workflow, patterns\n\nwf = Workflow(\n    patterns.ToolUse(),\n    patterns.ChainOfThought(),\n    patterns.SelfReflection()\n)\nwf.run(input=\"Plan a weekend trip to the mountains.\")\n```",
+          "ms": 2154,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Choose Your Approach",
+        "section": "[Choose Your Approach](https://ai-sdk.dev/docs/agents/workflows#choose-your-approach)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#choose-your-approach-https-ai-sdk-dev-docs-agents-workflows-choose-your-approach",
+        "ai_only": {
+          "answer": "`aisdk` lets you pick the inference strategy (e.g.,\u202f*streaming*,\u202f*batch*,\u202f*realtime*) via the **`choose_approach`** helper on the client.  \n\n```python\nfrom aisdk import AIClient\n\nclient = AIClient(api_key=\"\u2026\")\n# Choose the desired approach \u2013 options: \"streaming\", \"batch\", \"realtime\"\nclient.choose_approach(\"streaming\")   # or \"batch\", \"realtime\"\nresponse = client.generate(prompt=\"Explain quantum tunneling.\")\n```\n\nCalling `choose_approach` updates the client\u2019s internal settings, so subsequent calls to `generate` (or other model methods) will use the selected execution mode.",
+          "ms": 793,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "When deciding how to build an AI\u2011SDK workflow, start with the simplest pattern that satisfies the use\u2011case\u2014typically a single\u2011agent, single\u2011step flow. Only add complexity (task decomposition, tool use, feedback loops, or multiple agents) if you need more flexibility, lower error tolerance, or tighter cost/maintenance constraints.  \n\n```yaml\n# Minimal \u201cchoose\u2011your\u2011approach\u201d workflow\nagents:\n  - name: main\n    model: gpt-4o-mini\n    prompt: \"{{user_input}}\"\n    # No extra tools or sub\u2011steps \u2013 simplest possible\n```",
+          "ms": 741,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Parallel Processing",
+        "section": "[Parallel Processing](https://ai-sdk.dev/docs/agents/workflows#parallel-processing)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#parallel-processing-https-ai-sdk-dev-docs-agents-workflows-parallel-processing",
+        "ai_only": {
+          "answer": "The **aisdk** package ships a lightweight parallel\u2011execution helper called `Parallel`.  \nYou create a `Parallel` object with the desired worker count (or leave it at the default, which uses `os.cpu_count()`), then pass a callable to `run()` \u2013 it will be scheduled on a thread pool and the results are returned in order.\n\n```python\nfrom aisdk import Parallel\n\ndef predict(item):\n    # heavy model inference here\n    return model.infer(item)\n\nitems = [...]                     # list of inputs\nwith Parallel(max_workers=4) as p:\n    results = p.run(predict, items)   # results[i] corresponds to items[i]\n```\n\n`Parallel` also supports `map`/`starmap` signatures and can be used as a context manager to ensure the pool shuts down cleanly.",
+          "ms": 752,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Parallel processing lets you split a workflow into independent subtasks that run at the same time, improving throughput while keeping the workflow\u2019s structure. Define the concurrent branches inside a `parallel` block; each branch is executed simultaneously by the SDK (e.g., with the Claude\u202fSonnet\u202f5.5 provider).\n\n```yaml\nsteps:\n  - parallel:\n      - name: analyze_doc1\n        agent: myAgent\n        input: doc1.txt\n      - name: analyze_doc2\n        agent: myAgent\n        input: doc2.txt\n```",
+          "ms": 4356,
+          "doc_overlap": 0.0,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Patterns with Examples",
+        "section": "[Patterns with Examples](https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples-https-ai-sdk-dev-docs-agents-workflows-patterns-with-examples",
+        "ai_only": {
+          "answer": "The **aisdk** package follows a few common patterns to keep the API ergonomic and test\u2011friendly:\n\n* **Builder / Fluent\u2011API pattern** \u2013 `ClientBuilder` lets you chain configuration calls and then call `.build()` to get a ready\u2011to\u2011use `Client`:\n\n```python\nfrom aisdk import ClientBuilder\n\nclient = (\n    ClientBuilder()\n    .with_api_key(\"sk\u2011\u2026\")\n    .with_endpoint(\"https://api.example.com\")\n    .with_timeout(30)\n    .build()\n)\n```\n\n* **Strategy pattern for model selection** \u2013 you pass a `ModelStrategy` (e.g., `GPT35Turbo`, `ClaudeV1`) to the client; the client delegates the request to the chosen implementation without the caller needing to know the details:\n\n```python\nfrom aisdk.models import GPT35Turbo, ClaudeV1\n\nresponse = client.generate(\n    prompt=\"Explain recursion\",\n    strategy=GPT35Turbo()   # swap to ClaudeV1() for a different provider\n)\n```\n\n* **Factory pattern for request objects** \u2013 `RequestFactory` creates the appropriate request payload (JSON, multipart, etc.) based on the operation, keeping the client code clean:\n\n```python\nfrom aisdk import RequestFactory\n\npayload = RequestFactory.chat(messages=[{\"role\": \"user\", \"content\": \"Hi\"}])\nclient.send(payload)\n```\n\nThese patterns make the SDK composable, easy to extend, and simple to mock in unit tests.",
+          "ms": 937,
+          "doc_overlap": 0.0,
+          "real_terms": 0.071,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The **Patterns with Examples** page describes a set of reusable workflow blocks (e.g., `self_ask`, `tool_use`, `chain_of_thought`, `react`) that you can stitch together to build an agent\u2019s execution flow. Each pattern is exposed as a callable in `aisdk.patterns` and must be placed in the `workflow` list in the order you want them to run; some patterns (like `tool_use`) require you to supply additional options such as the list of tools.\n\n**Example \u2013 combining three common patterns**\n\n```python\nfrom aisdk import Agent\nfrom aisdk.patterns import self_ask, tool_use, chain_of_thought\n\n# Define the tools you want the agent to be",
+          "ms": 1324,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Sequential Processing (Chains)",
+        "section": "[Sequential Processing (Chains)](https://ai-sdk.dev/docs/agents/workflows#sequential-processing-chains)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#sequential-processing-chains-https-ai-sdk-dev-docs-agents-workflows-sequential-processing-chains",
+        "ai_only": {
+          "answer": "**Sequential processing (Chains) in\u202f`aisdk`** lets you link multiple `Processor` objects so the output of one becomes the input of the next, forming a pipeline. You create a `Chain`, add processors in order, and then call `run()` on the chain with the initial data.\n\n```python\nfrom aisdk import Chain, TextCleaner, SentimentAnalyzer, JsonFormatter\n\npipeline = Chain() \\\n    .add(TextCleaner()) \\\n    .add(SentimentAnalyzer()) \\\n    .add(JsonFormatter())\n\nresult = pipeline.run(\"I love the new UI, but the loading time is terrible.\")\nprint(result)   # \u2192 {\"text\":\"I love the new UI, but the loading time is terrible.\", \"sentiment\":\"mixed\"}\n```\n\nThe chain executes each processor synchronously, passing the intermediate result downstream until the final output is returned.",
+          "ms": 997,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Sequential Processing (Chains) runs a list of steps one after another, automatically passing each step\u2019s output as the next step\u2019s input. It\u2019s ideal for fixed pipelines such as \u201cgenerate\u202f\u2192\u202fsummarize\u201d or any data\u2011transformation flow.\n\n```python\nfrom aisdk import Chain, Step\n\nchain = Chain(steps=[\n    Step(\n        name=\"generate\",\n        provider=\"Claude Sonnet 5.5\",\n        prompt=\"Write a short blog post about AI safety.\"\n    ),\n    Step(\n        name=\"summarize\",\n        provider=\"Claude Sonnet 5.5\",\n        prompt=\"Summarize the previous output: {{generate.output}}\"\n    ),\n])\n\nresult = chain.run()          # result contains the final step\u2019s output\nprint(result.output)          # \u2192 summarized text\n```\n\n*",
+          "ms": 1166,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Workflow Patterns",
+        "section": "[Patterns with Examples](https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples)",
+        "section_url": "https://ai-sdk.dev/docs/agents/workflows#patterns-with-examples-https-ai-sdk-dev-docs-agents-workflows-patterns-with-examples",
+        "ai_only": {
+          "answer": "The **aisdk** `workflow` module provides a handful of reusable patterns you can compose to build complex pipelines:\n\n* **Sequential** \u2013 runs a list of steps one after another.  \n* **Parallel** \u2013 executes independent steps concurrently (uses `asyncio.gather` under the hood).  \n* **Conditional** \u2013 chooses a branch based on a predicate (`if/else` style).  \n* **Retry** \u2013 wraps a step and automatically retries on transient errors with exponential back\u2011off.  \n\n```python\nfrom aisdk.workflow import Sequential, Parallel, Conditional, Retry\n\n# Example: fetch data \u2192 process in parallel \u2192 store if successful\npipeline = Sequential([\n    fetch_data,\n    Parallel([clean_text, extract_entities]),\n    Conditional(\n        predicate=lambda ctx: ctx[\"extract_entities\"].success,\n        true_branch=Retry(store_results, max_attempts=3, backoff=2),\n        false_branch=log_failure,\n    ),\n])\n\nawait pipeline.run(initial_context={})\n```\n\nThese patterns can be nested, letting you express almost any orchestration logic with a concise, declarative style.",
+          "ms": 923,
+          "doc_overlap": 0.0,
+          "real_terms": 0.25,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The SDK ships a **Patterns** module that contains reusable workflow building blocks (e.g., tool\u2011use, branching, retry, and state\u2011management patterns). Each pattern focuses on a single concern\u2014such as invoking a tool, handling conditional logic, or retrying on failure\u2014and can be composed to form a full agent workflow.  \n\n```python\nfrom aisdk import Workflow, patterns\n\n# Combine two patterns: a tool\u2011use step followed by a retry wrapper\nmy_flow = Workflow(\n    steps=[\n        patterns.tool_use(name=\"search\", description=\"Web search tool\"),\n        patterns.retry(max_attempts=3, backoff=2),\n    ]\n)",
+          "ms": 1002,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": true
+        },
+        "win": false
+      }
+    ],
+    "typer": [
+      {
+        "question": "how do I add a CLI argument?",
+        "section": "Add a `help` text for a _CLI argument_",
+        "section_url": "https://typer.tiangolo.com/tutorial/arguments/help#add-a-help-text-for-a-cli-argument",
+        "ai_only": {
+          "answer": "Add a positional argument by declaring a function parameter with `typer.Argument`.  \n```python\nimport typer\n\ndef greet(name: str = typer.Argument(..., help=\"Your name\")):\n    typer.echo(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    typer.run(greet)\n```\nRunning `python greet.py Alice` prints \u201cHello Alice\u201d. Use `typer.Option` instead if you want a flag\u2011style argument (e.g., `--name`).",
+          "ms": 844,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use `typer.Argument` to declare a CLI argument and pass the `help` parameter to describe it.  \nPrefer the `Annotated` style, which lets you keep the type hint clean while still providing the help text that appears in `--help`.\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    name: Annotated[str, typer.Argument(help=\"Your name to greet\")]\n) -> None:\n    typer.echo(f\"Hello, {name}!\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```",
+          "ms": 960,
+          "doc_overlap": 0.6,
+          "real_terms": 0.8,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I give a CLI argument a default value?",
+        "section": "A _CLI option_ with a value",
+        "section_url": "https://typer.tiangolo.com/tutorial/first-steps#a-cli-option-with-a-value",
+        "ai_only": {
+          "answer": "Use a default value in the function signature (or `typer.Option` for more control). Typer treats any parameter with a default as an optional CLI argument.\n\n```python\nimport typer\n\ndef main(name: str = \"world\", verbose: bool = typer.Option(False, \"--verbose\")):\n    typer.echo(f\"Hello {name}!\")\n    if verbose:\n        typer.echo(\"Verbose mode on\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python script.py` prints \u201cHello world!\u201d, while `python script.py --name Alice` overrides the default.",
+          "ms": 513,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Give the parameter a default value in the function signature; Typer will then turn the positional argument into an optional `--` option. For example, setting `lastname: str = \"\"` makes `--lastname` optional and accepts a value after it.\n\n```python\nimport typer\n\ndef greet(name: str, lastname: str = \"\"):\n    typer.run(greet)   # now you can call:  script.py Alice --lastname Guti\u00e9rrez\n```",
+          "ms": 841,
+          "doc_overlap": 0.333,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I read a CLI argument from an environment variable?",
+        "section": "CLI Arguments with Environment Variables",
+        "section_url": "https://typer.tiangolo.com/tutorial/arguments/envvar#cli-arguments-with-environment-variables",
+        "ai_only": {
+          "answer": "Use a **`typer.Option`** and set its `envvar` (or `envvar` list) parameter. Typer will read the value from the given environment variable when the option isn\u2019t supplied on the command line.\n\n```python\nimport typer\n\ndef main(\n    api_key: str = typer.Option(..., \"--api-key\", envvar=\"MYAPP_API_KEY\")\n):\n    typer.echo(f\"Using API key: {api_key}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nIf `MYAPP_API_KEY` is defined in the environment, `--api-key` can be omitted and the value will be taken from that variable.",
+          "ms": 995,
+          "doc_overlap": 0.167,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the `envvar` parameter of `typer.Argument` (or `Annotated`) so the argument falls back to an environment variable when it isn\u2019t supplied on the command line.  \n\n```python\nimport typer\nfrom typing import Annotated\n\napp = typer.Typer()\n\n@app.command()\ndef hello(\n    name: Annotated[str, typer.Argument(envvar=\"AWESOME_NAME\")] = \"World\"\n):\n    typer.echo(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    app()\n```\n\nIf `AWESOME_NAME` is set in the OS and you run `python script.py` without a positional value, `name` will be read from that variable.",
+          "ms": 887,
+          "doc_overlap": 0.333,
+          "real_terms": 0.444,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I add help text to a CLI argument?",
+        "section": "Add a `help` text for a _CLI argument_",
+        "section_url": "https://typer.tiangolo.com/tutorial/arguments/help#add-a-help-text-for-a-cli-argument",
+        "ai_only": {
+          "answer": "Use the `help` parameter on the `typer.Argument` (or `typer.Option`) definition.\n\n```python\nimport typer\n\ndef main(\n    name: str = typer.Argument(..., help=\"Your full name\"),\n    verbose: bool = typer.Option(False, \"--verbose\", \"-v\", help=\"Enable detailed output\"),\n):\n    typer.echo(f\"Hello, {name}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nThe string passed to `help` appears in the generated `--help` output for that argument/option.",
+          "ms": 725,
+          "doc_overlap": 0.167,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use the `help` parameter of `typer.Argument` (or the `Annotated` shortcut) to attach a description that will appear in the generated `--help` output.\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    name: Annotated[str, typer.Argument(help=\"Name of the person to greet\")]\n):\n    typer.echo(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nWhen you run `python script.py --help`, the text *\u201cName of the person to greet\u201d* is shown next to the `NAME` argument.",
+          "ms": 1039,
+          "doc_overlap": 0.375,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "what is typer.Option?",
+        "section": "CLI Options with Help - Typer",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help",
+        "ai_only": {
+          "answer": "`typer.Option` is a helper that tells **Typer** a function parameter should be treated as a *command\u2011line option* (i.e. `--flag` style) rather than a positional argument.  \nIt lets you specify a default value, a help string, environment\u2011variable fallback, `prompt=True`, `rich_help_panel`, etc., and returns a `typer.models.OptionInfo` object that Typer uses to build the CLI.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef greet(\n    name: str = typer.Option(\"World\", \"--name\", \"-n\", help=\"Name to greet\"),\n    loud: bool = typer.Option(False, \"--loud\", help=\"Upper\u2011case output\")\n):\n    msg = f\"Hello, {name}!\"\n    if loud:\n        msg = msg.upper()\n    typer.echo(msg)\n\nif __name__ == \"__main__\":\n    app()\n```\n\nHere `name` and `loud` are options created with `typer.Option`.",
+          "ms": 1099,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`typer.Option` is a helper used in a function signature to declare a **command\u2011line option** instead of a positional argument. It lets you set a default value, a help string, and other Click\u2011compatible parameters (e.g., `--verbose`, `-v`).  \n\n```python\nimport typer\n\ndef greet(\n    name: str,\n    loud: bool = typer.Option(False, \"--loud\", \"-l\", help=\"Print in uppercase\")\n):\n    msg = f\"Hello, {name}\"\n    if loud:\n        msg = msg.upper()\n    typer.echo(msg)\n\nif __name__ == \"__main__\":\n    typer.run(greet)\n```",
+          "ms": 812,
+          "doc_overlap": 0.0,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I use typer.run?",
+        "section": "Help from callback parameter in `typer.Typer()`",
+        "section_url": "https://typer.tiangolo.com/tutorial/subcommands/name-and-help#help-from-callback-parameter-in-typer-typer",
+        "ai_only": {
+          "answer": "`typer.run` is a quick way to turn a single function into a CLI without manually creating a `Typer()` app.  \nPass the function you want to expose to the command line, and Typer will generate the argument/option parsing from its type hints.\n\n```python\nimport typer\n\ndef greet(name: str, times: int = 1):\n    for _ in range(times):\n        typer.echo(f\"Hello, {name}!\")\n\nif __name__ == \"__main__\":\n    typer.run(greet)   # <-- creates the CLI automatically\n```",
+          "ms": 850,
+          "doc_overlap": 0.0,
+          "real_terms": 0.667,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The provided documentation only describes the `callback` parameter for `typer.Typer()` and does not cover a `typer.run` function, so there\u2019s no information here on how to use `typer.run`. If you need details on `typer.run`, you\u2019ll have to refer to other Typer documentation.",
+          "ms": 959,
+          "doc_overlap": 0.667,
+          "real_terms": 1.0,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I hide an env var from the help text?",
+        "section": "Hide an env var from the help text",
+        "section_url": "https://typer.tiangolo.com/tutorial/arguments/envvar#hide-an-env-var-from-the-help-text",
+        "ai_only": {
+          "answer": "`typer.Option` forwards the Click\u202f`show_envvar` flag, so just set it to\u202f`False` when you declare the option.\n\n```python\nimport typer\n\ndef main(\n    secret: str = typer.Option(\n        ...,                     # required\n        envvar=\"MY_SECRET\",     # read from env\n        show_envvar=False       # \u2190 hide from the help output\n    )\n):\n    typer.echo(f\"Got {secret}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nNow `--help` will show the option but won\u2019t display the \u201cENVIRONMENT VARIABLE:\u202fMY_SECRET\u201d line.",
+          "ms": 1087,
+          "doc_overlap": 0.0,
+          "real_terms": 0.4,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Set the option\u2019s\u202f`show_envvar`\u202fparameter to\u202f`False`\u202fwhen you declare it. This suppresses the environment\u2011variable entry from the generated help text.\n\n```python\nimport typer\n\ndef main(\n    config: str = typer.Option(..., envvar=\"CONFIG_PATH\", show_envvar=False)\n):\n    ...\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```",
+          "ms": 841,
+          "doc_overlap": 0.0,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "how do I group CLI arguments into help panels?",
+        "section": "_CLI Argument_ help panels",
+        "section_url": "https://typer.tiangolo.com/tutorial/arguments/help#cli-argument-help-panels",
+        "ai_only": {
+          "answer": "Use the **`rich_help_panel`** keyword when you declare an `Option` or `Argument`.  \nTyper (via Click\u2011Rich) will collect all parameters that share the same panel name and render them under a separate help section.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef greet(\n    name: str = typer.Argument(..., help=\"Who to greet\", rich_help_panel=\"\ud83d\udc64 User\"),\n    times: int = typer.Option(1, \"--times\", \"-t\", help=\"Repeat count\", rich_help_panel=\"\u2699\ufe0f Options\"),\n    loud: bool = typer.Option(False, \"--loud\", help=\"Shout!\", rich_help_panel=\"\u2699\ufe0f Options\"),\n):\n    \"\"\"Simple greeting command.\"\"\"\n    msg = f\"Hello, {name}!\"\n    msg = msg.upper() if loud else msg\n    for _ in range(times):\n        typer.echo(msg)\n\nif __name__ == \"__main__\":\n    app()\n```\n\nRunning `python script.py --help` will show two panels, **\ud83d\udc64 User** and **\u2699\ufe0f Options**, each containing the arguments/options assigned to them.",
+          "ms": 1025,
+          "doc_overlap": 0.167,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use Rich\u2019s `rich_help_panel` argument to assign each CLI argument to a named panel. When you run `--help`, arguments without a custom name appear under the default **Arguments** panel, while those with `rich_help_panel=\"Panel\u202fName\"` are grouped under that panel (e.g., \u201cSecondary Arguments\u201d). Prefer the `Annotated` style to set it.\n\n```python\nimport typer\nfrom typing import Annotated\n\napp = typer.Typer()\n\n# default panel\ndef main(\n    arg1: str,\n    # custom panel \"Secondary Arguments\"\n    arg2: Annotated[\n        str,\n        typer.Option(..., rich_help_panel=\"Secondary Arguments\")\n    ],\n):\n    ...\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 842,
+          "doc_overlap": 0.5,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Typer class - Typer",
+        "section": "`Typer` class",
+        "section_url": "https://typer.tiangolo.com/reference/typer#typer-class",
+        "ai_only": {
+          "answer": "`Typer` is the main entry point of the **typer** library \u2013 it creates a Click\u2011based command\u2011line application that automatically generates help, type\u2011checked arguments, and sub\u2011commands.\n\n```python\nimport typer\n\napp = typer.Typer()          # create the CLI app\n\n@app.command()\ndef hello(name: str = \"world\"):\n    \"\"\"Say hello.\"\"\"\n    typer.echo(f\"Hello {name}!\")\n\nif __name__ == \"__main__\":\n    app()                    # runs the CLI\n```\n\nYou can add more commands with `@app.command()` or nest sub\u2011apps by passing another `Typer()` instance to `app.add_typer()`.",
+          "ms": 551,
+          "doc_overlap": 0.143,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "The `Typer` class is imported directly from the `typer` package and instantiated without any required arguments; optional parameters (e.g., `add_completion=False`) can be passed to customize its behavior. After creating a `Typer` instance you can register commands with the usual decorator syntax.\n\n```python\nfrom typer import Typer\n\napp = Typer()                     # create the Typer application\n# optional: app = Typer(add_completion=False)\n\n@app.command()\ndef hello(name: str = \"world\"):\n    print(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 916,
+          "doc_overlap": 0.25,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "CLI Arguments with Multiple Values - Typer",
+        "section": "CLI Arguments with Multiple Values - Typer",
+        "section_url": "https://typer.tiangolo.com/tutorial/multiple-values/arguments-with-multiple-values",
+        "ai_only": {
+          "answer": "Use a `List` (or any `Sequence`) type hint for the argument; Typer will forward it to Click\u2019s `nargs=-1`, so the user can pass any number of values.\n\n```python\nimport typer\nfrom typing import List\n\ndef main(files: List[str] = typer.Argument(...)):\n    typer.echo(f\"Received {len(files)} files: {files}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python script.py a.txt b.txt c.txt` prints the three filenames as a list. (If the argument is optional, replace `...` with `None` or a default list.)",
+          "ms": 924,
+          "doc_overlap": 0.0,
+          "real_terms": 0.091,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use a *list\u2011typed* argument (or explicitly set `nargs=-1`). Typer will collect all remaining positional values into a Python `list`.\n\n```python\nimport typer\nfrom typing import List\n\ndef main(items: List[str] = typer.Argument(..., nargs=-1)):\n    # `items` is a list of all values passed on the command line\n    typer.echo(f\"Got: {items}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nThe `List[str]` annotation tells Typer the argument can appear multiple times, and `nargs=-1` (or leaving it out, as Typer infers it from the list type) enables an arbitrary number of values.",
+          "ms": 987,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "CLI Arguments with Multiple Values",
+        "section": "CLI Arguments with Multiple Values",
+        "section_url": "https://typer.tiangolo.com/tutorial/multiple-values/arguments-with-multiple-values#cli-arguments-with-multiple-values",
+        "ai_only": {
+          "answer": "Use `typer.Argument(..., nargs=-1)` (or `nargs=...` for a fixed count) and type\u2011annotate the parameter as a `List` (or `Tuple`). Typer will collect all remaining positional arguments into that list.\n\n```python\nimport typer\nfrom typing import List\n\ndef main(files: List[str] = typer.Argument(..., nargs=-1)):\n    for f in files:\n        typer.echo(f\"Processing {f}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python script.py a.txt b.txt c.txt` prints each file name.",
+          "ms": 677,
+          "doc_overlap": 0.1,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`typer` lets an argument accept an arbitrary number of values by typing it as a `list`.  \nDeclare the argument with `list` (or `List[<type>]`) and place it **last** in the command signature; Typer will collect every token to the right of the command as part of that list.\n\n```python\nimport typer\nfrom pathlib import Path\n\ndef main(files: list[Path], celebration: str):\n    # `files` receives any number of file paths\n    print(f\"Got {len(files)} files and will celebrate with {celebration}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\n*Note:* A `list`\u2011typed argument can only appear in the final position of a command (or sub\u2011command), otherwise Typer cannot know where the list ends.",
+          "ms": 884,
+          "doc_overlap": 0.167,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "CLI Options with Help - Typer",
+        "section": "CLI Options with Help",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help#cli-options-with-help",
+        "ai_only": {
+          "answer": "Use the `help` argument of `typer.Option` (or the shortcut `typer.Option(..., \"--name\", help=\"\u2026\")`). Typer will render that string when the user runs `--help`.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef greet(\n    name: str = typer.Option(..., \"--name\", \"-n\", help=\"Name of the person to greet\"),\n    loud: bool = typer.Option(False, \"--loud\", help=\"Print in uppercase\")\n):\n    msg = f\"Hello, {name}!\"\n    typer.echo(msg.upper() if loud else msg)\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 916,
+          "doc_overlap": 0.2,
+          "real_terms": 0.6,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Add a help description to an option by passing the `help` keyword to `typer.Option`.  \nWhen you use the modern **Annotated** style, put the `Option` inside `Annotated` and set `help`; the classic style works by giving the default value a `typer.Option(..., help=\"\u2026\")` argument.\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    name: Annotated[\n        str,\n        typer.Option(..., \"--name\", \"-n\", help=\"Your name to greet\")\n    ]\n):\n    typer.echo(f\"Hello {name}!\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python main.py --help` will now show the custom help text for the `--name` option. (The same effect can be achieved with the older style `name: str = typer.Option(..., \"--name\", help=\"\u2026\")`.)",
+          "ms": 1003,
+          "doc_overlap": 0.3,
+          "real_terms": 0.4,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "CLI Options with Help",
+        "section": "_CLI Options_ help panels",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help#cli-options-help-panels",
+        "ai_only": {
+          "answer": "Use the `typer.Option` helper and pass a `help` string (or `rich_help` for richer formatting). The help text appears after the option name when you run `--help`.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef greet(\n    name: str = typer.Option(..., \"--name\", \"-n\", help=\"Name of the person to greet\"),\n    loud: bool = typer.Option(False, \"--loud\", \"-l\", help=\"Print in uppercase\")\n):\n    msg = f\"Hello, {name}!\"\n    typer.echo(msg.upper() if loud else msg)\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 683,
+          "doc_overlap": 0.2,
+          "real_terms": 0.6,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Use an `Annotated` type for the option and pass `rich_help_panel` to `typer.Option`.  \nOptions without this parameter appear in the default **Options** panel, while those with it are grouped under the named panel you provide.\n\n```python\nimport typer\nfrom typing import Annotated\n\napp = typer.Typer()\n\nverbose: Annotated[bool, typer.Option(\n    \"--verbose\",\n    help=\"Enable verbose output\",\n    rich_help_panel=\"Customization and Utils\"\n)] = False\n\n@app.command()\ndef main(verbose: bool = verbose):\n    ...\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 714,
+          "doc_overlap": 0.5,
+          "real_terms": 0.75,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Custom default string",
+        "section": "Custom default string",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help#custom-default-string",
+        "ai_only": {
+          "answer": "You can give an option a custom default by passing the value to `default=` (or `typer.Option`) and, if you want the help text to show a different placeholder, set `show_default` or `default_factory`.  \n\n```python\nimport typer\n\ndef main(\n    name: str = typer.Option(\n        \"world\",               # actual default value\n        \"--name\", \"-n\",\n        help=\"Who to greet\",\n        show_default=\"your name\",  # text shown in the help\n    )\n):\n    typer.echo(f\"Hello {name}!\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nHere the option defaults to `\"world\"` but the help will display \u201cyour name\u201d as the default placeholder.",
+          "ms": 700,
+          "doc_overlap": 0.167,
+          "real_terms": 0.667,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`show_default` can receive a string instead of a boolean; the string you pass will replace the automatically\u2011generated default value in the option\u2019s help text. This works with both the plain and the `Annotated` style (the latter is preferred when possible).\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    name: Annotated[\n        str,\n        typer.Option(..., show_default=\"default: John Doe\")\n    ] = \"John Doe\",\n):\n    typer.echo(name)\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```",
+          "ms": 825,
+          "doc_overlap": 0.667,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Help with style using Rich",
+        "section": "Help with style using Rich",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help#help-with-style-using-rich",
+        "ai_only": {
+          "answer": "Typer already renders its help with **Rich**, so you can use Rich markup directly in the `help` strings (or in the `Typer` description) \u2013 just enable markup when you create the app:\n\n```python\nimport typer\n\napp = typer.Typer(\n    help=\"My CLI \u2013 a tiny demo of [bold magenta]Rich[/] styling\",\n    rich_markup_mode=\"rich\",   # enables Rich markup in help output\n)\n\n@app.command()\ndef greet(\n    name: str = typer.Option(..., help=\"Your [green]name[/] to greet\")\n):\n    typer.echo(f\"Hello, {name}!\")\n\nif __name__ == \"__main__\":\n    app",
+          "ms": 1110,
+          "doc_overlap": 0.111,
+          "real_terms": 0.778,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You can use Rich markup directly in the `help` strings of options (or commands) \u2013 Typer will render it when the `rich` extra is installed (`pip install \"typer[rich]\"`). Just write the markup as you would for Rich (e.g., `[bold cyan]text[/]`) and Typer will display the styled help.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef greet(\n    name: str = typer.Option(\n        ..., help=\"[bold magenta]Name of the person to greet[/]\"\n    )\n):\n    typer.echo(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 1080,
+          "doc_overlap": 0.167,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Hide default from help",
+        "section": "Hide default from help",
+        "section_url": "https://typer.tiangolo.com/tutorial/options/help#hide-default-from-help",
+        "ai_only": {
+          "answer": "Use the `show_default=False` flag on the option/argument definition. Typer passes this to Click, which then omits the \u201c(default: \u2026)\u201d part from the help text.\n\n```python\nimport typer\n\ndef main(\n    name: str = typer.Option(\"world\", \"--name\", \"-n\", show_default=False)\n):\n    typer.echo(f\"Hello {name}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nNow the help output shows `--name / -n` without the default value. (The same works for `typer.Argument(..., show_default=False)`.)",
+          "ms": 1041,
+          "doc_overlap": 0.167,
+          "real_terms": 0.5,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You can suppress the default value in the generated help by passing `show_default=False` to the option definition.  \nWhen using the modern `Annotated` style it looks like this:\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    count: Annotated[int, typer.Option(..., show_default=False)] = 5,\n):\n    typer.echo(f\"count = {count}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nThe help output will now list the option without showing its default (`5`). This works the same with the non\u2011annotated form: `typer.Option(..., show_default=False)`.",
+          "ms": 969,
+          "doc_overlap": 0.286,
+          "real_terms": 0.571,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Develop with AI - Typer",
+        "section": "`Typer` class",
+        "section_url": "https://typer.tiangolo.com/reference/typer#typer-class",
+        "ai_only": {
+          "answer": "Typer lets you turn a regular Python function into a full\u2011featured CLI with just a decorator; you can then call any AI SDK (e.g., OpenAI) inside that function to expose it as a command\u2011line tool.\n\n```python\nimport typer, openai\n\napp = typer.Typer()\n\n@app.command()\ndef chat(prompt: str):\n    \"\"\"Send *prompt* to the OpenAI chat model and print the response.\"\"\"\n    resp = openai.ChatCompletion.create(\n        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\", \"content\": prompt}]\n    )\n    typer.echo(resp.choices[0].message.content)\n\nif __name__ == \"__main__\":\n    app()\n```\n\nRunning `python cli.py chat \"Hello, AI!\"` will invoke the AI model and display its reply.",
+          "ms": 908,
+          "doc_overlap": 0.0,
+          "real_terms": 0.2,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To use Typer\u2019s AI\u2011development features, first install the official Typer skill from your project directory (the same way you would install any Typer\u2011related package). After installation you can import the `Typer` class directly from `typer` and create an app instance that will work with the AI skill.\n\n```python\n# Install the skill (run in your project folder)\n#   pip install typer   # or the specific Typer AI skill package as documented\n\nfrom typer import Typer\n\napp = Typer()   # now ready for AI\u2011assisted commands\n```",
+          "ms": 1077,
+          "doc_overlap": 0.5,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Develop with AI",
+        "section": "Develop with AI - Typer",
+        "section_url": "https://typer.tiangolo.com/ai-development",
+        "ai_only": {
+          "answer": "Typer makes it trivial to wrap an AI call in a CLI: define a command function, use `typer.run` (or a `Typer` app), and invoke your model inside the function. Below is a minimal example that forwards a prompt to OpenAI\u2019s ChatCompletion API and prints the response.\n\n```python\nimport typer, openai\n\napp = typer.Typer()\n\n@app.command()\ndef ask(prompt: str):\n    \"\"\"Send *prompt* to the OpenAI chat model and print the reply.\"\"\"\n    resp = openai.ChatCompletion.create(\n        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\", \"content\": prompt}]\n    )\n    typer.echo(resp.choices[0].message.content.strip())\n\nif __name__ == \"__main__\":\n    app()\n```\n\nRun it as `python cli.py ask \"Explain Typer in one sentence\"` and the AI\u2019s answer will appear on the console.",
+          "ms": 803,
+          "doc_overlap": 0.0,
+          "real_terms": 0.286,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "I\u2019m sorry, but I don\u2019t have enough information from the provided documentation to answer your question about Typer. If you can share the relevant excerpt, I\u2019ll be happy to help.",
+          "ms": 427,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": true
+        },
+        "win": false
+      },
+      {
+        "question": "Install the skill",
+        "section": "Install the skill",
+        "section_url": "https://typer.tiangolo.com/ai-development#install-the-skill",
+        "ai_only": {
+          "answer": "You can add Typer to your project with pip:\n\n```bash\npip install \"typer[all]\"\n```\n\nThe optional `[all]` extras install Click\u202f\u2265\u202f8 and Rich for richer CLI output; otherwise `pip install typer` is sufficient. After installation you can import it with `import typer`.",
+          "ms": 643,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "After you have installed Typer (e.g., `pip install typer`), run the **Library\u202fSkills** installer from your project root. Choose the **Typer** skill and point it to the appropriate skill directory:\n\n```bash\n# From your project directory\nlibrary-skills  # opens the UI\n# Select \u201cTyper\u201d and then:\n#   \u2022 .agents/skills   (for Codex and most agents)\n#   \u2022 .claude/skills   (for Claude\u202fCode)\n# You can select both directories.\n```\n\nOnce the skill is registered, the agent will automatically apply it when you work on Typer code.",
+          "ms": 1074,
+          "doc_overlap": 0.0,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Install without prompts",
+        "section": "Install without prompts",
+        "section_url": "https://typer.tiangolo.com/ai-development#install-without-prompts",
+        "ai_only": {
+          "answer": "You can add a \u201c\u2011y/\u2011\u2011yes\u201d flag (or any flag you like) and only call `typer.confirm` when it isn\u2019t set. When the flag is present the command skips the interactive prompt.\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef install(\n    yes: bool = typer.Option(\n        False, \"--yes\", \"-y\", help=\"Skip confirmation prompts\"\n    )\n):\n    if not yes and not typer.confirm(\"Proceed with installation?\"):\n        raise typer.Abort()\n    typer.echo(\"Installing\u2026\")\n\nif __name__ == \"__main__\":\n    app()\n```",
+          "ms": 869,
+          "doc_overlap": 0.0,
+          "real_terms": 0.0,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "To install the Typer skill without any interactive prompts, run the install command with the `--claude` flag (which also places Claude\u202fCode in\u202f`.claude/skills`):\n\n```bash\ntyper install --claude\n```",
+          "ms": 1019,
+          "doc_overlap": 0.667,
+          "real_terms": 0.667,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Multiple CLI Options - Typer",
+        "section": "Multiple CLI Options - Typer",
+        "section_url": "https://typer.tiangolo.com/tutorial/multiple-values/multiple-options",
+        "ai_only": {
+          "answer": "Typer lets you accept a *repeatable* option by declaring the parameter as a `list` (or any `Sequence`) and setting `multiple=True`. Each occurrence of the flag on the command line appends a new value to the list.\n\n```python\nimport typer\nfrom typing import List\n\napp = typer.Typer()\n\n@app.command()\ndef main(names: List[str] = typer.Option([], \"--name\", \"-n\", multiple=True)):\n    typer.echo(f\"Received: {names}\")\n\nif __name__ == \"__main__\":\n    app()\n```\n\nRunning `python script.py -n Alice -n Bob` prints `Received: ['Alice', 'Bob']`.",
+          "ms": 882,
+          "doc_overlap": 0.0,
+          "real_terms": 0.143,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Typer lets you declare any number of options on a command by adding extra function parameters annotated with `typer.Option`.  \nIf you want a single flag to accept **multiple values**, set `multiple=True` (the parameter must be a `list`\u2011compatible type). The option will be repeatable on the command line (e.g. `--tag a --tag b`).\n\n```python\nimport typer\nfrom typing import List\n\napp = typer.Typer()\n\n@app.command()\ndef build(\n    verbose: bool = typer.Option(False, \"--verbose\", \"-v\"),\n    tags: List[str] = typer.Option([], \"--tag\", \"-t\", multiple=True),\n):\n    \"\"\"Example command with several options.\"\"\"\n    typer.echo(f\"verbose={verbose}\")\n    typer.echo(f\"tags={tags}\")\n\nif __name__ == \"__main__\":\n    app()\n```\n\n* `--verbose` is a single boolean flag.  \n* `--tag` can be supplied repeatedly; all values are collected into the `tags` list.",
+          "ms": 1078,
+          "doc_overlap": 0.0,
+          "real_terms": 0.333,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Multiple CLI Options",
+        "section": "Multiple CLI Options",
+        "section_url": "https://typer.tiangolo.com/tutorial/multiple-values/multiple-options#multiple-cli-options",
+        "ai_only": {
+          "answer": "`typer` lets you collect a flag multiple times by using `multiple=True` (the value will be a tuple) or by typing the option as a `list`.  \n\n```python\nimport typer\nfrom typing import List\n\ndef main(\n    name: List[str] = typer.Option(..., \"--name\", \"-n\", help=\"One or more names\"),\n    tag: tuple = typer.Option(None, \"--tag\", multiple=True, help=\"Repeatable flag\"),\n):\n    typer.echo(f\"Names: {name}\")\n    typer.echo(f\"Tags: {tag}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python app.py -n Alice -n Bob --tag a --tag b` prints the collected values.",
+          "ms": 1064,
+          "doc_overlap": 0.167,
+          "real_terms": 0.333,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "You can declare an option whose type is `list[str]` (or `list` of `str`) and Typer will collect every occurrence of the flag into a Python list.  \nPrefer the `Annotated` form, e.g.:\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(users: Annotated[list[str], typer.Option(..., \"--user\")]):\n    typer.echo(f\"Received users: {users}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python app.py --user alice --user bob` prints `Received users: ['alice', 'bob']`. The values are returned exactly as a `list[str]`.",
+          "ms": 814,
+          "doc_overlap": 0.3,
+          "real_terms": 0.5,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "Multiple `float`",
+        "section": "Multiple `float`",
+        "section_url": "https://typer.tiangolo.com/tutorial/multiple-values/multiple-options#multiple-float",
+        "ai_only": {
+          "answer": "Use a list\u2011type annotation and tell Typer the option/argument is *multiple*. For example:\n\n```python\nimport typer\nfrom typing import List\n\ndef main(values: List[float] = typer.Option(..., \"--value\", \"-v\", multiple=True)):\n    # values is a list of floats\n    typer.echo(f\"Got {values}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python script.py -v 1.2 -v 3.4 -v 5` will give `values = [1.2, 3.4, 5.0]`. You can also use `typer.Argument(..., nargs=-1)` for positional multiple floats.",
+          "ms": 4104,
+          "doc_overlap": 0.0,
+          "real_terms": 0.167,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Typer can collect several `float` values from the command line by declaring the option as a list of `float` and setting `multiple=True`.  \nThe recommended (and type\u2011checked) way is to use the `Annotated` syntax:\n\n```python\nimport typer\nfrom typing import Annotated\n\ndef main(\n    numbers: Annotated[\n        list[float], typer.Option(..., \"--number\", \"-n\", multiple=True)\n    ]\n):\n    typer.echo(f\"Received: {numbers}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nRunning `python script.py -n 1.2 -n 3.4 -n 5` will print `Received: [1.2, 3.4, 5.0]`.  \n(If you cannot use `Annotated`, the non\u2011annotated form `numbers: list[float] = typer.Option(..., \"--number\", \"-n\", multiple=True)` works as well.)",
+          "ms": 934,
+          "doc_overlap": 0.2,
+          "real_terms": 0.3,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "CLI Application Directory - Typer",
+        "section": "CLI Application Directory - Typer",
+        "section_url": "https://typer.tiangolo.com/tutorial/app-dir",
+        "ai_only": {
+          "answer": "Typer works best when you keep the `Typer()` instance in a top\u2011level module (e.g. `cli.py` or `main.py`) and put each command in its own file under a `commands/` package.  \n\n```text\nmy_app/\n\u2502\u2500 my_app/\n\u2502   \u251c\u2500 __init__.py\n\u2502   \u251c\u2500 cli.py          # \u2190 Typer() instance & entry point\n\u2502   \u2514\u2500 commands/\n\u2502       \u251c\u2500 __init__.py\n\u2502       \u251c\u2500 hello.py   # \u2190 @app.command() functions\n\u2502       \u2514\u2500 utils.py\n\u2502\u2500 pyproject.toml\n\u2502\u2500 README.md\n```\n\n```python\n# my_app/cli.py\nimport typer\nfrom .commands import hello\n\napp = typer.Typer()\napp.add_typer(hello.app, name=\"hello\")   # sub\u2011command group\n\nif __name__ == \"__main__\":\n    app()\n```\n\n```python\n# my_app/commands/hello.py\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef world(name: str = \"Typer\"):\n    \"\"\"Say hello.\"\"\"\n    typer.echo(f\"Hello, {name}!\")\n```\n\nRunning `python -m my_app.cli hello world --name Alice` will invoke the command. This layout keeps the CLI modular and easy to test.",
+          "ms": 1298,
+          "doc_overlap": 0.0,
+          "real_terms": 0.3,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "Typer expects the command\u2011line entry point to be a module that creates a `Typer()` instance and calls `app()`.\u202fWhen you place the app in a package, add a `__main__.py` (or expose a console\u2011script entry point) that imports the `Typer` object and runs it; then `python -m <package>` will launch the CLI.\n\n**Directory layout**\n\n```\nmycli/\n\u2502   __init__.py\n\u2502   __main__.py      # \u2190 entry point\n\u2502   commands.py      # \u2190 Typer app definition\n```\n\n**`commands.py`**\n\n```python\nimport typer\n\napp = typer.Typer()\n\n@app.command()\ndef hello(name: str = \"world\"):\n    \"\"\"Say hello.\"\"\"\n    typer.echo",
+          "ms": 1310,
+          "doc_overlap": 0.0,
+          "real_terms": 0.583,
+          "grounded": true
+        },
+        "win": true
+      },
+      {
+        "question": "About `Path`",
+        "section": "Advanced `Path` configurations",
+        "section_url": "https://typer.tiangolo.com/tutorial/parameter-types/path#advanced-path-configurations",
+        "ai_only": {
+          "answer": "`typer` automatically converts arguments annotated with `pathlib.Path` (or `click.Path`) into `Path` objects.  \nYou can fine\u2011tune the validation by using the `Path` helper from `typer` and passing the same options that `click.Path` accepts:\n\n```python\nimport typer\nfrom pathlib import Path\n\ndef main(\n    input_file: Path = typer.Option(..., exists=True, file_okay=True, dir_okay=False, readable=True)\n):\n    typer.echo(f\"Processing {input_file}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```\n\nThe `Path` annotation gives you a `pathlib.Path` instance, while the extra flags (`exists`, `file_okay`, etc.) control the CLI validation.",
+          "ms": 702,
+          "doc_overlap": 0.111,
+          "real_terms": 0.444,
+          "grounded": false
+        },
+        "ai_relate": {
+          "answer": "`typer.Path` accepts the same advanced options as `click.Path`.  \n- Set `allow_dash=True` if you want a single \u201c\u2011\u201d argument to be treated as a standard\u2011stream placeholder.  \n- Use `path_type=\"str\"` (or any other type name) to force the returned value to that type; the default (`None`) returns bytes or Unicode depending on the input.\n\n```python\nimport typer\n\ndef main(file: typer.Path(allow_dash=True, path_type=\"str\")):\n    typer.echo(f\"Got path: {file!r}\")\n\nif __name__ == \"__main__\":\n    typer.run(main)\n```",
+          "ms": 904,
+          "doc_overlap": 0.167,
+          "real_terms": 0.167,
+          "grounded": true
+        },
+        "win": false
+      }
+    ]
+  },
+  "summary": {
+    "drizzle": {
+      "n": 25,
+      "ms_only": 1047,
+      "ms_relate": 1047,
+      "overlap_only": 0.032,
+      "overlap_relate": 0.226,
+      "real_only": 0.227,
+      "real_relate": 0.378,
+      "ground_only": 0.0,
+      "ground_relate": 1.0,
+      "win_rate": 0.64
+    },
+    "fastmcp": {
+      "n": 25,
+      "ms_only": 808,
+      "ms_relate": 966,
+      "overlap_only": 0.078,
+      "overlap_relate": 0.494,
+      "real_only": 0.3,
+      "real_relate": 0.615,
+      "ground_only": 0.0,
+      "ground_relate": 1.0,
+      "win_rate": 0.84
+    },
+    "aisdk": {
+      "n": 25,
+      "ms_only": 881,
+      "ms_relate": 1175,
+      "overlap_only": 0.004,
+      "overlap_relate": 0.283,
+      "real_only": 0.115,
+      "real_relate": 0.47,
+      "ground_only": 0.0,
+      "ground_relate": 0.96,
+      "win_rate": 0.84
+    },
+    "typer": {
+      "n": 25,
+      "ms_only": 1001,
+      "ms_relate": 928,
+      "overlap_only": 0.075,
+      "overlap_relate": 0.279,
+      "real_only": 0.353,
+      "real_relate": 0.504,
+      "ground_only": 0.0,
+      "ground_relate": 1.0,
+      "win_rate": 0.84
+    },
+    "All": {
+      "n": 100,
+      "ms_only": 934,
+      "ms_relate": 1029,
+      "overlap_only": 0.047,
+      "overlap_relate": 0.321,
+      "real_only": 0.249,
+      "real_relate": 0.492,
+      "ground_only": 0.0,
+      "ground_relate": 0.99,
+      "win_rate": 0.79
+    }
+  },
+  "total": 100
+}

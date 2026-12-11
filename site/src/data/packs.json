@@ -1,0 +1,74 @@
+[
+  {
+    "name": "aisdk",
+    "source_url": "https://ai-sdk.dev",
+    "licence": "Apache-2.0",
+    "pages": 200,
+    "built_at": "2026-12-09",
+    "section": 2524,
+    "symbol": 680,
+    "caveat": 24,
+    "codeblock": 1873,
+    "edges": 66239
+  },
+  {
+    "name": "contextdev",
+    "source_url": "https://docs.context.dev",
+    "licence": "UNKNOWN",
+    "pages": 218,
+    "built_at": "2026-12-08",
+    "section": 1836,
+    "symbol": 1317,
+    "caveat": 36,
+    "codeblock": 689,
+    "edges": 41766
+  },
+  {
+    "name": "drizzle",
+    "source_url": "https://orm.drizzle.team",
+    "licence": "Apache-2.0",
+    "pages": 200,
+    "built_at": "2026-12-09",
+    "section": 1805,
+    "symbol": 217,
+    "caveat": 80,
+    "codeblock": 3242,
+    "edges": 46682
+  },
+  {
+    "name": "fastmcp",
+    "source_url": "https://gofastmcp.com",
+    "licence": "Apache-2.0",
+    "pages": 260,
+    "built_at": "2026-12-09",
+    "section": 3150,
+    "symbol": 1081,
+    "caveat": 19,
+    "codeblock": 1575,
+    "edges": 59363
+  },
+  {
+    "name": "relate",
+    "source_url": "https://relatedb.ai",
+    "licence": "UNKNOWN",
+    "pages": 139,
+    "built_at": "2026-12-08",
+    "section": 1699,
+    "symbol": 1117,
+    "caveat": 23,
+    "codeblock": 2168,
+    "edges": 65405
+  },
+  {
+    "name": "typer",
+    "source_url": "https://typer.tiangolo.com",
+    "licence": "MIT",
+    "pages": 76,
+    "built_at": "2026-12-08",
+    "section": 737,
+    "symbol": 173,
+    "caveat": 180,
+    "codeblock": 810,
+    "edges": 17862
+  }
+]

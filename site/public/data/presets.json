@@ -1,0 +1,62 @@
+{
+  "fastmcp": [
+    "run an mcp server",
+    "deploy a server",
+    "cli commands",
+    "write a tool",
+    "authentication",
+    "connect a client",
+    "test a server",
+    "server transport"
+  ],
+  "drizzle": [
+    "select query",
+    "define a schema",
+    "run migrations",
+    "join tables",
+    "insert data",
+    "relations",
+    "where filter",
+    "transactions"
+  ],
+  "aisdk": [
+    "stream text",
+    "generate text",
+    "tool calling",
+    "use anthropic",
+    "structured output",
+    "build an agent",
+    "chat messages",
+    "embeddings"
+  ],
+  "typer": [
+    "how do I add a CLI argument?",
+    "how do I give a CLI argument a default value?",
+    "how do I read a CLI argument from an environment variable?",
+    "how do I add help text to a CLI argument?",
+    "what is typer.Option?",
+    "how do I use typer.run?",
+    "how do I hide an env var from the help text?",
+    "how do I group CLI arguments into help panels?"
+  ],
+  "relate": [
+    "open a single file store",
+    "how do I run relate in the browser?",
+    "connect relate over MCP to Claude Code",
+    "read a store read-only while a writer commits",
+    "back up a single-file store",
+    "rules when one process is the writer",
+    "create the memory store for agent memory",
+    "choose a single-file or directory store layout"
+  ],
+  "contextdev": [
+    "scrape a page to markdown",
+    "map the URLs of a site",
+    "how do credits work?",
+    "what is the answer shape?",
+    "set up an API key",
+    "crawl a documentation site",
+    "main content only option",
+    "rate limits for scraping"
+  ]
+}

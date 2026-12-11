@@ -1,0 +1,112 @@
+---
+// Benchmark visualisation for the AI-only vs AI+Relate study (100 real answers).
+// Zero-dep inline SVG (prints, no JS needed); the per-question data is emitted as
+// JSON for the click-to-compare modal on /judges. Robust to partial data.
+import bench from "../../public/data/benchmark-ai.json";
+
+const b = bench as any;
+const S = b.summary || {};
+const all = S.All || { n: 0, win_rate: 0, real_only: 0, real_relate: 0, overlap_only: 0, overlap_relate: 0, ms_only: 0, ms_relate: 0, ground_relate: 0 };
+const packs = Object.keys(b.items || {});
+const pct = (x: number) => Math.round((x || 0) * 100);
+
+// KPI tiles — each a true, measured number with a plain-English label
+const kpis = [
+  { v: all.n, suf: "", label: "real answers recorded", sub: `${packs.length} libraries · same model` },
+  { v: pct(all.win_rate), suf: "%", label: "AI+Relate grounded better", sub: "uses more current-docs terms", good: true },
+  { v: pct(all.real_relate), suf: "%", label: "AI+Relate terms in current docs", sub: `vs ${pct(all.real_only)}% for AI alone`, good: true },
+  { v: pct(all.ground_relate), suf: "%", label: "answers cite a real section", sub: `vs 0% for AI alone`, good: true },
+];
+
+// grouped bars: "terms that exist in the current docs" per pack, AI-only vs AI+Relate
+const groups = packs.map((p) => ({ p, only: S[p]?.real_only || 0, relate: S[p]?.real_relate || 0 }));
+const BW = 760, BH = 240, PADL = 48, PADB = 28, PADT = 12;
+const bx = (i: number, n: number) => PADL + (i + 0.5) * ((BW - PADL - 8) / n);
+const by = (v: number) => PADT + (1 - v) * (BH - PADT - PADB);
+
+// scatter: per question, AI-only real-terms (x) vs AI+Relate (y). Above the diagonal = Relate wins.
+const pts = Object.values(b.items || {}).flat().map((r: any) => ({
+  x: r.ai_only?.real_terms || 0, y: r.ai_relate?.real_terms || 0, q: r.question, pack: null,
+}));
+const SW = 300, SH = 300, SP = 28;
+const sx = (v: number) => SP + v * (SW - 2 * SP);
+const sy = (v: number) => (SH - SP) - v * (SH - 2 * SP);
+---
+<div class="bc">
+  <div class="bc__kpis">
+    {kpis.map((k) => (
+      <div class={`bc__kpi ${k.good ? "bc__kpi--good" : ""}`}>
+        <div class="bc__kpiv">{k.v}<span class="bc__kpisuf">{k.suf}</span></div>
+        <div class="bc__kpil">{k.label}</div>
+        <div class="bc__kpis2 readout">{k.sub}</div>
+      </div>
+    ))}
+  </div>
+
+  <div class="bc__charts">
+    <figure class="bc__fig">
+      <figcaption>How much of each answer uses terms that exist in the <strong>current</strong> docs — by library</figcaption>
+      <svg viewBox={`0 0 ${BW} ${BH}`} role="img" aria-label="Grouped bar chart of current-docs term usage per library, AI alone versus AI plus Relate" class="bc__svg">
+        {[0, 0.25, 0.5, 0.75, 1].map((g) => (
+          <g>
+            <line x1={PADL} x2={BW - 8} y1={by(g)} y2={by(g)} class="bc__grid" />
+            <text x={PADL - 8} y={by(g) + 4} class="bc__ax" text-anchor="end">{pct(g)}%</text>
+          </g>
+        ))}
+        {groups.map((gr, i) => {
+          const cx = bx(i, groups.length); const w = 26;
+          return (<g>
+            <rect x={cx - w - 2} y={by(gr.only)} width={w} height={BH - PADB - by(gr.only)} class="bc__bar bc__bar--bad" />
+            <rect x={cx + 2} y={by(gr.relate)} width={w} height={BH - PADB - by(gr.relate)} class="bc__bar bc__bar--good" />
+            <text x={cx} y={BH - 10} class="bc__ax" text-anchor="middle">{gr.p}</text>
+            <text x={cx - w / 2 - 2} y={by(gr.only) - 5} class="bc__val" text-anchor="middle">{pct(gr.only)}</text>
+            <text x={cx + w / 2 + 2} y={by(gr.relate) - 5} class="bc__val bc__val--good" text-anchor="middle">{pct(gr.relate)}</text>
+          </g>);
+        })}
+      </svg>
+      <div class="bc__legend readout"><span class="bc__sw bc__sw--bad"></span>AI alone<span class="bc__sw bc__sw--good"></span>AI + Relate</div>
+    </figure>
+
+    <figure class="bc__fig bc__fig--scatter">
+      <figcaption>Every question, one dot. Above the line = Relate grounded the answer more.</figcaption>
+      <svg viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label="Scatter of per-question grounding, AI alone on x versus AI plus Relate on y" class="bc__svg">
+        <line x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} class="bc__diag" />
+        <text x={sx(0.5)} y={SH - 6} class="bc__ax" text-anchor="middle">AI alone →</text>
+        <text x={10} y={sy(0.5)} class="bc__ax" text-anchor="middle" transform={`rotate(-90 10 ${sy(0.5)})`}>AI + Relate →</text>
+        {pts.map((p) => (
+          <circle cx={sx(p.x)} cy={sy(p.y)} r="3.5" class={`bc__dot ${p.y > p.x ? "bc__dot--good" : p.y < p.x ? "bc__dot--bad" : ""}`}>
+            <title>{p.q}: AI {pct(p.x)}% → Relate {pct(p.y)}%</title>
+          </circle>
+        ))}
+      </svg>
+    </figure>
+  </div>
+  <p class="bc__method readout">Method: for each question the same model ({b.model || "a Groq model"}) answers twice — from memory, then given the section Relate retrieved. “Current-docs terms” = the share of an answer’s API identifiers that actually appear in the live documentation (a staleness proxy; higher is more grounded). Latency: AI alone {all.ms_only} ms, AI+Relate {all.ms_relate} ms. Reproduce: <span class="mono">python bench/run_ai.py</span>. Recorded {b.date}.</p>
+  <script type="application/json" id="bench-data" set:html={JSON.stringify(b.items || {})}></script>
+</div>
+
+<style>
+  .bc { display: grid; gap: var(--s-6); }
+  .bc__kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+  .bc__kpi { border: var(--hair) solid var(--hairline); border-top: var(--hair-2) solid var(--hairline-strong); padding: var(--s-4); }
+  .bc__kpi--good { border-top-color: var(--success); }
+  .bc__kpiv { font-family: var(--font-display); font-size: var(--t-6); font-weight: var(--w-bold); line-height: 1; }
+  .bc__kpi--good .bc__kpiv { color: var(--success); }
+  .bc__kpisuf { font-size: var(--t-3); }
+  .bc__kpil { margin-top: var(--s-2); font-size: var(--t-1); } .bc__kpis2 { margin-top: 2px; }
+  .bc__charts { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-5); align-items: start; }
+  .bc__fig { margin: 0; display: grid; gap: var(--s-3); }
+  .bc__fig figcaption { font-size: var(--t-1); color: var(--muted); }
+  .bc__svg { width: 100%; height: auto; }
+  .bc__grid { stroke: var(--hairline); stroke-width: 1; } .bc__diag { stroke: var(--hairline-strong); stroke-dasharray: 3 3; }
+  .bc__ax { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+  .bc__val { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; } .bc__val--good { fill: var(--success); }
+  .bc__bar--bad { fill: color-mix(in srgb, var(--danger, #e5484d) 72%, transparent); }
+  .bc__bar--good { fill: color-mix(in srgb, var(--success) 80%, transparent); }
+  .bc__legend { display: flex; align-items: center; gap: var(--s-2); }
+  .bc__sw { width: 10px; height: 10px; display: inline-block; margin-left: var(--s-3); }
+  .bc__sw--bad { background: var(--danger, #e5484d); } .bc__sw--good { background: var(--success); }
+  .bc__dot { fill: var(--muted); opacity: .7; } .bc__dot--good { fill: var(--success); } .bc__dot--bad { fill: var(--danger, #e5484d); }
+  .bc__method { max-width: 90ch; white-space: normal; line-height: 1.6; }
+  @media (max-width: 820px) { .bc__kpis { grid-template-columns: repeat(2, 1fr); } .bc__charts { grid-template-columns: 1fr; } }
+</style>

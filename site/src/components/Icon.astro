@@ -1,0 +1,45 @@
+---
+// Blob-tracking icon set: 24px grid, 1.5px stroke, square caps, currentColor.
+// Hand-authored SVG (Lottie Creator MCP unavailable this session). Motion is CSS,
+// hover/focus only, disabled under reduced motion. See styles at bottom.
+export interface Props { name: string; size?: number; label?: string; anim?: boolean; }
+const { name, size = 24, label, anim = true } = Astro.props;
+const paths: Record<string, string> = {
+  build: '<path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/>',
+  pack: '<rect x="4" y="4" width="16" height="16"/><path d="M4 9h16M9 4v16"/>',
+  find: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  expand: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11l7.4-4M8.3 13l7.4 4"/>',
+  caveat: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  path: '<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 17c6 0 4-10 10-10"/>',
+  deprecated: '<circle cx="12" cy="12" r="8"/><path d="M7 7l10 10"/>',
+  graph: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="9" cy="19" r="2"/><path d="M6.7 7l10.5 1.5M17.5 10.5L10.5 17M7.5 17.5L6 8"/>',
+  mcp: '<rect x="3" y="9" width="10" height="6"/><path d="M13 11h4a3 3 0 010 6h-4M17 17v3M8 9V6"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  copy: '<rect x="9" y="9" width="11" height="11"/><path d="M5 15V5h10"/>',
+  loader: '<circle cx="12" cy="12" r="8" class="lo-track"/><path d="M12 4a8 8 0 018 8" class="lo-arc"/>',
+  empty: '<rect x="4" y="6" width="16" height="13" stroke-dasharray="3 3"/><path d="M8 12h8"/>',
+  error: '<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/>',
+  check: '<path d="M4 12l5 5L20 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const d = paths[name] || paths.graph;
+---
+<svg class={`icn ${anim ? "icn--anim" : ""} icn--${name}`} width={size} height={size}
+     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+     stroke-linecap="square" stroke-linejoin="miter"
+     role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}
+     set:html={d} />
+<style is:global>
+  .icn { display: inline-block; vertical-align: middle; }
+  .icn--anim .lo-arc { transform-origin: 12px 12px; animation: icn-spin 1s linear infinite; }
+  .icn--loader .lo-track { opacity: 0.3; }
+  @keyframes icn-spin { to { transform: rotate(360deg); } }
+  /* subtle hover motion on hoverable hosts */
+  .icn-host:hover .icn--find circle { transform: translate(-0.5px,-0.5px); transform-origin: center; transition: transform var(--d-2) var(--ease); }
+  .icn-host:hover .icn--expand path { stroke: var(--accent); transition: stroke var(--d-2) var(--ease); }
+  .icn-host:hover .icn--build path:last-child { stroke: var(--accent); transition: stroke var(--d-2) var(--ease); }
+  @media (prefers-reduced-motion: reduce) {
+    .icn--anim .lo-arc { animation: none; }
+    .icn-host:hover .icn * { transition: none; transform: none; }
+  }
+</style>

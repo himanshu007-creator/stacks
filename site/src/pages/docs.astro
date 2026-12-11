@@ -1,0 +1,120 @@
+---
+import Base from "../layouts/Base.astro";
+import { DEFINITION, STATUS } from "../data/copy";
+import ProofStrip from "../components/ProofStrip.astro";
+const site = Astro.site?.toString().replace(/\/$/, "") || "http://localhost:4321";
+const jsonld = [
+  { "@context": "https://schema.org", "@type": "TechArticle", headline: "Stacks documentation",
+    description: DEFINITION, datePublished: "2026-12-08", dateModified: new Date().toISOString().slice(0, 10),
+    author: { "@type": "Person", name: "himanshu007-creator" }, url: site + "/docs/" },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Stacks", item: site + "/" },
+    { "@type": "ListItem", position: 2, name: "Docs", item: site + "/docs/" }] },
+];
+const cli = [
+  ["build <domain> --name <n>", "fetch, parse, extract, write packs/<n>.rl (needs CONTEXT_DEV_API_KEY)"],
+  ["query <pack> <text> [-k]", "ranked keyword search (find)"],
+  ["show <pack> <section_id>", "full section: text, code, caveats, neighbours"],
+  ["cypher <pack> <query>", "read-only Cypher; writes rejected, LIMIT required"],
+  ["stats <pack>", "node + relationship counts"],
+  ["export-web <pack>", "chunked JSON for the in-browser engine"],
+  ["export-site", "all data the website consumes"],
+  ["mcp [--packs-dir]", "start the MCP server on stdio"],
+];
+const toc = [["status", "Status"], ["quick-start", "Quick start"], ["cli", "CLI reference"], ["mcp", "MCP setup"], ["schema", "Schema"]];
+---
+<Base title="Docs — Stacks" description="Stacks quick start, CLI reference, MCP setup and graph schema. Turn a docs site into a Relate graph pack your agent can walk."
+      path="/docs" jsonld={jsonld}>
+  <section class="section wrap docs">
+    <aside class="toc" aria-label="On this page">
+      <div class="eyebrow">on this page</div>
+      {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      <a href="/docs.md" class="toc__md">view as markdown ↗</a>
+    </aside>
+    <div class="docs__body prose">
+      <p class="eyebrow">docs</p>
+      <h1>Stacks documentation</h1>
+      <p class="lede">{DEFINITION}</p>
+
+      <div style="margin-bottom:var(--s-6)"><ProofStrip /></div>
+
+      <h2 id="status">Status — what is real today</h2>
+      <p class="muted">Every feature, labelled honestly. Nothing here overstates what the tests prove.</p>
+      <div class="status">
+        {STATUS.map((g) => (
+          <div class={`status__grp status__grp--${g.group}`}>
+            <div class="status__h"><span class="status__dot"></span>{g.label}</div>
+            <ul>{g.items.map((it) => <li>{it}</li>)}</ul>
+          </div>))}
+      </div>
+
+      <h2 id="quick-start">Quick start</h2>
+      <p>Querying a pack needs no API key. Building one needs a Context.dev key.</p>
+      <div class="codeblock"><pre><code>{"# not on PyPI yet — install from source\ngit clone https://github.com/himanshu007-creator/stash\ncd stash && pip install -e .\n\nstacks query drizzle \"define a schema\"\nstacks show drizzle <section-id>\n\n# build your own (needs CONTEXT_DEV_API_KEY)\nexport CONTEXT_DEV_API_KEY=...\nstacks build docs.yourlib.com --name yourlib --cli-name yourlib"}</code></pre></div>
+
+      <h2 id="cli">CLI reference</h2>
+      <table class="data">
+        <thead><tr><th>command</th><th>what it does</th></tr></thead>
+        <tbody>{cli.map(([c, d]) => (<tr><td class="mono">stacks {c}</td><td>{d}</td></tr>))}</tbody>
+      </table>
+
+      <h2 id="mcp">MCP setup</h2>
+      <p>Serve every pack to an agent over stdio:</p>
+      <div class="codeblock"><pre><code>{"claude mcp add stacks -- stacks mcp"}</code></pre></div>
+      <p>Tools exposed: <span class="mono">list_packs, find, read, symbol, expand, prereqs, path, deprecated, cypher</span>. The agent flow is <span class="mono">find → read → expand|symbol</span>, and it always checks caveats before writing code.</p>
+      <p>Zero-code path — serve a pack with Relate's native MCP:</p>
+      <div class="codeblock"><pre><code>{"claude mcp add relate -- \\\n  relate serve --mcp stdio --database ./packs/relate.rl --read-only"}</code></pre></div>
+      <p class="muted small">That exposes <span class="mono">read_cypher</span> and <span class="mono">get_schema</span>; pair it with <span class="mono">skill/SKILL.md</span> for the recipes.</p>
+
+      <h2 id="schema">Schema — the ontology your agent walks</h2>
+      <p>Deterministic extraction maps markdown to a fixed graph. Explore it live in the <a href="/app">workbench</a> (Explore → pick a type).</p>
+      <div class="onto">
+        {[
+          ["Pack", "name", "source_url, licence, page_count"],
+          ["Page", "id", "url, path, title, content_hash"],
+          ["Section", "id", "heading, level, text, url"],
+          ["CodeBlock", "id", "lang, code"],
+          ["Symbol", "id", "name, kind, norm"],
+          ["Caveat", "id", "kind, text"],
+          ["Term", "text", "keyword index node"],
+        ].map(([n, k, holds]) => (
+          <div class="onto__node">
+            <div class="onto__n mono"><span class="accent">[</span>{n}<span class="accent">]</span> <span class="onto__key readout">{k}</span></div>
+            <div class="onto__holds readout">{holds}</div>
+          </div>
+        ))}
+      </div>
+      <div class="onto__edges">
+        <span class="eyebrow">edges</span>
+        {["HAS_SECTION", "NEXT", "SUBSECTION_OF", "LINKS_TO", "PREREQ", "CHILD_OF", "HAS_CODE", "DEFINES", "MENTIONS", "USES", "MEMBER_OF", "DEPRECATED_BY", "HAS_CAVEAT", "ABOUT", "HITS"].map((e) => <span class="onto__edge mono">{e}</span>)}
+      </div>
+    </div>
+  </section>
+  <style>
+    .docs { display: grid; grid-template-columns: 180px 1fr; gap: var(--s-7); align-items: start; }
+    .toc { position: sticky; top: 72px; display: grid; gap: var(--s-2); }
+    .toc a { font-family: var(--font-mono); font-size: var(--t-1); color: var(--muted); }
+    .toc a:hover { color: var(--accent); text-decoration: none; }
+    .toc__md { margin-top: var(--s-3); color: var(--accent) !important; }
+    .prose { max-width: 760px; } .lede { font-size: var(--t-3); color: var(--muted); }
+    .prose h2 { margin-top: var(--s-7); scroll-margin-top: 72px; } .prose p { margin-top: var(--s-3); }
+    .codeblock { margin-top: var(--s-3); } .small { font-size: var(--t-1); }
+    .edges { font-size: var(--t-1); color: var(--muted); line-height: 1.9; margin-top: var(--s-3); }
+    /* schema ontology cards */
+    .onto { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); margin-top: var(--s-4); }
+    .onto__node { border: var(--hair) solid var(--hairline); border-left: var(--hair-2) solid var(--accent); padding: var(--s-3) var(--s-4); display: grid; gap: 2px; }
+    .onto__n { font-size: var(--t-2); font-weight: var(--w-med); } .onto__n .accent { color: var(--accent); }
+    .onto__key { color: var(--muted); } .onto__holds { color: var(--muted); font-size: var(--t-0); }
+    .onto__edges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-4); }
+    .onto__edge { font-size: var(--t-0); border: var(--hair) solid var(--hairline); padding: 2px 8px; color: var(--muted); }
+    @media (max-width: 560px) { .onto { grid-template-columns: 1fr; } }
+    .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); margin-top: var(--s-4); }
+    .status__grp { border: var(--hair) solid var(--hairline); border-top: var(--hair-2) solid var(--muted); padding: var(--s-4); }
+    .status__grp--works { border-top-color: var(--success); } .status__grp--local { border-top-color: var(--warning); } .status__grp--planned { border-top-color: var(--muted); }
+    .status__h { display: flex; align-items: center; gap: var(--s-2); font-family: var(--font-mono); font-size: var(--t-1); font-weight: var(--w-med); margin-bottom: var(--s-3); }
+    .status__dot { width: 8px; height: 8px; } .status__grp--works .status__dot { background: var(--success); } .status__grp--local .status__dot { background: var(--warning); } .status__grp--planned .status__dot { background: var(--muted); }
+    .status ul { margin: 0; padding-left: var(--s-4); display: grid; gap: var(--s-2); font-size: var(--t-1); color: var(--muted); }
+    @media (max-width: 760px) { .status { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .docs { grid-template-columns: 1fr; } .toc { position: static; } }
+  </style>
+</Base>

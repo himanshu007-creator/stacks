@@ -1,0 +1,404 @@
+---
+import Base from "../layouts/Base.astro";
+import Splash from "../components/Splash.astro";
+import FlowAnim from "../components/FlowAnim.astro";
+import Icon from "../components/Icon.astro";
+import { DEFINITION, QUICKSTART, INSTALL, FAQ } from "../data/copy";
+import { ext, REPO, AUTHOR } from "../lib/links";
+import packs from "../data/packs.json";
+import demo from "../data/demo.json";
+import bench from "../data/benchmark.json";
+import answers from "../data/graph_answers.json";
+import aiAnswers from "../../public/data/ai-answers.json";
+
+// Featured AI-only vs AI+Relate example (recorded, real Groq answers). Pick a vivid one; fall back safely.
+const aiPick = (() => {
+  const a = aiAnswers as Record<string, any[]>;
+  return a.aisdk?.find((x) => x.question === "stream text") || a.drizzle?.[0] || a.fastmcp?.[0] || null;
+})();
+const aiPackOf = (p: any) => Object.keys(aiAnswers).find((k) => (aiAnswers as any)[k]?.includes(p)) || "aisdk";
+// section headings may themselves be markdown links — split into clean text + url
+const mdLink = (s: string | null) => { const m = /^\[(.+?)\]\((.+?)\)$/.exec(s || ""); return m ? { text: m[1], url: m[2] } : { text: s || "", url: null as string | null }; };
+const aiSec = aiPick ? mdLink(aiPick.section) : { text: "", url: null };
+const aiSecUrl = aiPick ? (aiPick.section_url || aiSec.url) : null;
+
+const site = Astro.site?.toString().replace(/\/$/, "") || "http://localhost:4321";
+const all = (bench as any)["All packs"] || {};
+// honest headline: graph wins on multi-hop at budget 8 (same-budget expansion)
+const headMulti = all.multi ? { a: all.multi.b8, k: all.multi.a8 } : { a: 0.67, k: 0.61 };
+const problem = (demo as any).items[0];
+
+const jsonld = [
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Stacks",
+    applicationCategory: "DeveloperApplication", operatingSystem: "Cross-platform",
+    description: DEFINITION, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    url: site + "/" },
+  { "@context": "https://schema.org", "@type": "SoftwareSourceCode", name: "Stacks",
+    codeRepository: REPO, programmingLanguage: "Python", description: DEFINITION },
+  { "@context": "https://schema.org", "@type": "Person", name: "himanshu007-creator",
+    url: AUTHOR, sameAs: [AUTHOR, REPO] },
+  { "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+];
+
+const a14 = [
+  ["What must I read before this page?", "transitive PREREQ", "MATCH (p:Page {id})-[:PREREQ*1..6]->(q) RETURN q.title"],
+  ["Which examples use a deprecated symbol?", "CodeBlock-USES->Symbol-DEPRECATED_BY->Symbol", answers[0]?.cypher],
+  ["What warnings apply to this function?", "Caveat-ABOUT->Symbol", answers[1]?.cypher],
+  ["Shortest path from quickstart to X?", "shortestPath over LINKS_TO|NEXT|PREREQ", "MATCH p=shortestPath((a)-[:LINKS_TO|NEXT|PREREQ*..12]-(b)) RETURN p"],
+  ["Which pages are orphans or dead ends?", "zero in/out-degree on LINKS_TO", answers[2]?.cypher],
+];
+---
+<Base title="Stacks — docs sites as Relate graph packs your agent can walk"
+      description="Turn any documentation site into one Relate graph file your coding agent walks over MCP, so it stops writing outdated code."
+      path="/" jsonld={jsonld}>
+  <Splash />
+
+  <!-- 1. HERO — one headline, one CTA, one focal instrument -->
+  <section class="hero wrap">
+    <div class="hero__text">
+      <p class="eyebrow">relate × context.dev · single-file graph</p>
+      <h1>Your agent writes outdated code.<br /><span class="accent">Give it the current docs as a graph.</span></h1>
+      <p class="hero__lede">Any docs site becomes one graph your agent walks — offline, finding the warnings keyword search misses.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary btn--lg" href="/app"><Icon name="graph" size={20} /> Try it in your browser</a>
+        <a class="hero__alt" href="/judges">Judging? Start here <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="hero__sub readout"><span class="id">▸</span> no signup · runs in your browser · offline · real Relate&nbsp;WASM</p>
+    </div>
+    <div class="hero__viz lframe">
+      <div class="hero__viz-head readout"><span class="id">INSTRUMENT</span> · live · scanning real sections of a docs graph</div>
+      <div id="tracker" class="hero__canvas" role="img" aria-label="Live instrument: a scan line sweeping a graph of documentation sections, nodes lighting as it passes"></div>
+      <div class="hero__cap readout">a docs pack as a graph · the scan locks sections · the agent walks the edges</div>
+      <noscript><div class="hero__ns muted">Interactive graph needs JavaScript. See the quickstart below.</div></noscript>
+    </div>
+  </section>
+
+  <!-- PROOF STRIP -->
+  <section class="wins wrap" aria-label="Why this wins">
+    <a class="win lframe full" href="/app"><span class="icn-host win__i"><Icon name="pack" size={22} /></span>
+      <div class="win__h">Any docs, one graph</div><div class="readout">4 packs your agent can walk →</div></a>
+    <a class="win lframe full" href="/benchmark"><span class="icn-host win__i"><Icon name="graph" size={22} /></span>
+      <div class="win__h">Finds what search misses</div><div class="readout">multi-hop recall {headMulti.a.toFixed(2)} vs {headMulti.k.toFixed(2)} →</div></a>
+    <a class="win lframe full" href="/app"><span class="icn-host win__i"><Icon name="mcp" size={22} /></span>
+      <div class="win__h">Offline, no key</div><div class="readout">real Relate WASM in-browser →</div></a>
+  </section>
+
+  <!-- 2. THE DEMO — recorded AI contrast · live try · retrieval proof, in one place -->
+  <section class="section wrap demo">
+    <p class="eyebrow">see it · real answers</p>
+    <h2>Same model. With the docs, it stops guessing.</h2>
+
+    {aiPick && (
+    <div class="demo__ai">
+      <p class="muted demo__sub">One model (<span class="mono">{aiPick.model}</span> via Groq), one question — <span class="mono">“{aiPick.question}”</span> in {aiPackOf(aiPick)}. The only difference is whether it had the current docs as a Relate graph.</p>
+      <div class="aifix__cols">
+        <div class="aifix__col aifix__col--bad">
+          <div class="aifix__h"><span class="aifix__tag">AI only</span><span class="readout">from memory · {aiPick.ai_only.ms} ms · no source</span></div>
+          <pre class="aifix__ans" tabindex="0">{aiPick.ai_only.answer}</pre>
+          <div class="aifix__verdict aifix__verdict--bad">⚠ answered from training memory — nothing to cite, no way to know if it is current</div>
+        </div>
+        <div class="aifix__col aifix__col--good">
+          <div class="aifix__h"><span class="aifix__tag aifix__tag--good">AI + Relate</span><span class="readout">grounded · {aiPick.ai_relate.ms} ms</span></div>
+          <pre class="aifix__ans" tabindex="0">{aiPick.ai_relate.answer}</pre>
+          <div class="aifix__verdict aifix__verdict--good">✓ grounded in {aiSecUrl ? (<a href={aiSecUrl} rel="noopener">{aiSec.text}</a>) : <span>{aiSec.text}</span>} — the actual current docs</div>
+        </div>
+      </div>
+    </div>)}
+
+    <!-- live, in-browser try -->
+    <div class="demo__try lframe full">
+      <div class="demo__trylab readout"><span class="id">TRY IT</span> · real Relate WASM, right here · no key, offline</div>
+      <div class="hero__searchbar"><Icon name="find" size={16} />
+        <input id="hero-q" class="hero__qin" type="search" autocomplete="off" placeholder="type a question — schema, tool calling, mcp…" aria-label="Try a search" />
+      </div>
+      <div id="hero-ans" class="hero__ans"></div>
+    </div>
+
+    <!-- retrieval proof: keyword list vs the caveat the graph surfaced -->
+    <div class="demo__proof">
+      <p class="muted demo__sub">Under the hood: keyword search finds text that shares your words. The graph also returns what <em>links</em> to it — the caveat, the prerequisite, the example — on the real <span class="mono">{(demo as any).pack}</span> pack.</p>
+      <div class="cols2">
+        <div class="lframe full">
+          <div class="badge">keyword search</div>
+          <ol class="proof__kw">{problem.hits.slice(0, 4).map((h: any) => <li>{h.heading} <span class="readout">{h.score}</span></li>)}</ol>
+        </div>
+        <div class="lframe full good">
+          <div class="badge badge--accent"><Icon name="check" size={14} /> stacks · graph</div>
+          <p class="small"><strong>{problem.top?.heading}</strong></p>
+          {problem.top?.caveats?.[0] && (
+            <div class="proof__cav"><span class="badge badge--warn">caveat the graph surfaced</span> {problem.top.caveats[0].text}</div>)}
+          <a class="readout" href={`/app?pack=${(demo as any).pack}&mode=compare&q=${encodeURIComponent(problem.q)}`}>open this in Compare →</a>
+        </div>
+      </div>
+      <p class="readout mt"><span class="id">find</span> returned {problem.hits.length} sections in {problem.ms} ms · offline · Relate WASM in the browser</p>
+    </div>
+  </section>
+
+  <!-- 3. HOW IT WORKS -->
+  <section class="section wrap">
+    <p class="eyebrow">how it works</p>
+    <h2>build → pack → walk</h2>
+    <p class="muted">Deterministic extraction at build time. No model, reproducible, cached. At run time the agent just traverses.</p>
+    <div class="howflow"><FlowAnim /></div>
+  </section>
+
+  <!-- 4. WHAT ONLY A GRAPH ANSWERS (+ benchmark stat folded in) -->
+  <section class="section wrap">
+    <p class="eyebrow">what only a graph answers</p>
+    <h2>Questions a keyword index can’t.</h2>
+    <div class="graphans">
+      <div class="qa">
+        {a14.map(([q, trav, cy], i) => (
+          <details class="qa__row lframe full">
+            <summary><span class="qa__q">{q}</span><span class="readout qa__t">{trav}</span></summary>
+            <div class="qa__body">
+              <div class="codeblock"><pre><code>{cy}</code></pre></div>
+              {i === 1 && answers[0]?.rows?.length > 0 && (
+                <table class="data"><thead><tr><th>deprecated</th><th>use instead</th><th>where</th></tr></thead>
+                  <tbody>{answers[0].rows.slice(0, 3).map((r: any) => (
+                    <tr><td class="mono">{r.deprecated}</td><td class="mono">{r.use_instead}</td><td><a href={r.url} rel="noopener">{r.section}</a></td></tr>))}
+                  </tbody></table>)}
+              {i === 2 && answers[1]?.rows?.length > 0 && (
+                <ul class="qa__res">{answers[1].rows.slice(0, 3).map((r: any) => (
+                  <li><span class="badge">{r.kind}</span> {r.text}</li>))}</ul>)}
+              {i === 4 && answers[2]?.rows?.length > 0 && (
+                <ul class="qa__res">{answers[2].rows.slice(0, 4).map((r: any) => (
+                  <li><a href={r.url} rel="noopener">{r.title}</a></li>))}</ul>)}
+            </div>
+          </details>
+        ))}
+      </div>
+      <aside class="statile lframe full">
+        <div class="statile__big mono">{headMulti.a.toFixed(2)}</div>
+        <div class="muted small">multi-hop recall@8 · graph arm</div>
+        <div class="statile__delta readout">+{((headMulti.a - headMulti.k) * 100).toFixed(0)} pts vs keyword ({headMulti.k.toFixed(2)})</div>
+        <div class="statile__bars">
+          <div class="statbar"><span class="statbar__k">keyword</span><div class="bar"><div class="bar__fill bar__kw" style={`width:${Math.max(headMulti.k * 100, 6)}%`}></div></div></div>
+          <div class="statbar"><span class="statbar__k">graph</span><div class="bar"><div class="bar__fill bar__gr" style={`width:${Math.max(headMulti.a * 100, 6)}%`}></div></div></div>
+        </div>
+        <a class="readout" href="/benchmark">method &amp; full 100-answer table →</a>
+        <div class="readout statile__repro">reproduce: <span class="mono">python bench/run.py</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 5. PACKS -->
+  <section class="section wrap">
+    <p class="eyebrow">the graphs</p>
+    <h2>Docs as graphs, built the same way.</h2>
+    <div class="packs">
+      {packs.map((p: any) => (
+        <a class="pack lframe full" href={`/app?pack=${p.name}`}>
+          <div class="pack__name mono"><span class="accent">[</span>{p.name}<span class="accent">]</span></div>
+          <div class="pack__src readout">{p.source_url}</div>
+          <dl class="pack__stats">
+            <div><dt>pages</dt><dd class="mono">{p.pages}</dd></div>
+            <div><dt>sections</dt><dd class="mono">{p.section}</dd></div>
+            <div><dt>symbols</dt><dd class="mono">{p.symbol}</dd></div>
+            <div><dt>edges</dt><dd class="mono">{p.edges}</dd></div>
+          </dl>
+          <div class="pack__lic badge">{p.licence}</div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 6. GET STARTED — install, then FAQ -->
+  <section class="section wrap">
+    <p class="eyebrow">get started</p>
+    <h2>Point your agent at it.</h2>
+    <div data-tabs class="install">
+      <div class="tabs" role="tablist" aria-label="Install method">
+        {Object.keys(INSTALL).map((k, i) => (
+          <button class="tab" role="tab" id={`tab-${i}`} aria-controls={`panel-${i}`} aria-selected={i === 0}>{k}</button>))}
+      </div>
+      {Object.entries(INSTALL).map(([k, steps], i) => (
+        <div class="tabpanel" role="tabpanel" id={`panel-${i}`} aria-labelledby={`tab-${i}`} hidden={i !== 0}>
+          {steps.map((s) => (
+            <div class="codeblock" data-copy-text={s.cmd}>
+              <button class="copy" data-copy=".codeblock" aria-label="Copy command">copy</button>
+              <pre><code>{s.cmd}</code></pre>
+              <div class="readout install__note">{s.note}</div>
+            </div>))}
+        </div>))}
+    </div>
+
+    <h3 class="faq__head">Questions, answered first.</h3>
+    <div class="faq">
+      {FAQ.map((f) => (
+        <details class="faq__row lframe full">
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>))}
+    </div>
+    <p class="readout mt">built on <a href={ext.relate} rel="noopener">Relate</a> (single-file mode) + <a href={ext.contextdev} rel="noopener">Context.dev</a> · a hackathon build by <a href={ext.author} rel="noopener">@himanshu007-creator</a> · <a href={ext.repo} rel="noopener">source</a></p>
+  </section>
+
+  <script>
+    import { wireCopy, wireTabs, wirePalette } from "../lib/ui";
+    const run = () => {
+      wireCopy(); wireTabs();
+      wirePalette([
+        { label: "Try it in your browser", href: "/app" },
+        { label: "Benchmark", href: "/benchmark" },
+        { label: "Docs", href: "/docs" }, { label: "Judges", href: "/judges" },
+        { label: "GitHub", href: "https://github.com/himanshu007-creator/stash" },
+      ]);
+      // premium instrument: a Lottie network scan (no click-through). Reduced motion → static.
+      const host = document.getElementById("tracker");
+      if (host && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        import("https://esm.sh/@lottiefiles/dotlottie-web@0.33.0").then(({ DotLottie }) => {
+          const c = document.createElement("canvas");
+          c.style.width = "100%"; c.style.height = "100%"; c.style.display = "block";
+          host.appendChild(c);
+          const dl = new DotLottie({ canvas: c, src: "/lottie/hero-instrument.json", autoplay: true, loop: true });
+          const resize = () => { try { dl.resize(); } catch {} };
+          dl.addEventListener("load", resize);
+          if ("ResizeObserver" in window) new ResizeObserver(resize).observe(host);
+          window.addEventListener("resize", resize);
+          setTimeout(resize, 300);
+        }).catch((e) => console.error("[hero lottie]", e));
+      }
+      wireHeroSearch();
+    };
+    // live search in the hero — loads the engine only on first query (not page open)
+    const wireHeroSearch = () => {
+      const input = document.getElementById("hero-q") as HTMLInputElement | null;
+      const host = document.getElementById("hero-ans");
+      if (!input || !host) return;
+      let engine: any = null, loading: Promise<any> | null = null;
+      const ensure = async () => {
+        if (engine) return engine;
+        // landing teaser uses the light in-browser index (fast). The full Relate
+        // WASM engine runs on /app — see the "run real Cypher" note below the box.
+        if (!loading) loading = import("../lib/app-engine").then(async (m) => { const e = new m.Engine(); await e.load("/packs/drizzle"); engine = e; return e; });
+        return loading;
+      };
+      const run = async (q: string) => {
+        if (!q.trim()) { host.innerHTML = ""; return; }
+        host.innerHTML = '<div class="skeleton" style="height:70px"></div>';
+        const e = await ensure();
+        const { renderAnswerCard } = await import("../lib/answer-card");
+        renderAnswerCard(host, e.buildAnswer(q), { pack: "drizzle", onExplore: (id: string) => (location.href = `/app?pack=drizzle&s=${id}`) });
+      };
+      let t: any; input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => run(input.value), 160); });
+      // a typed example that runs by itself, once, after first paint + idle
+      const demo = "define a schema"; let started = false;
+      const typeDemo = () => {
+        if (started || input.value) return; started = true; let i = 0;
+        const tick = () => { if (document.activeElement === input) return; input.value = demo.slice(0, ++i); if (i < demo.length) setTimeout(tick, 70); else run(demo); };
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tick(); else { input.value = demo; run(demo); }
+      };
+      ("requestIdleCallback" in window ? requestIdleCallback(typeDemo) : setTimeout(typeDemo, 1200));
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(run); else setTimeout(run, 200);
+  </script>
+
+  <style>
+    .accent { color: var(--accent); }
+    .small { font-size: var(--t-1); }
+    .mt { margin-top: var(--s-4); }
+    /* ASCII/instrument section marker — a small accent scan tick before each eyebrow */
+    .eyebrow::before { content: "┄┄ "; color: var(--accent); letter-spacing: 0; }
+    .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: var(--s-7); align-items: start; padding-block: var(--s-8) var(--s-7); }
+    .hero h1 { margin: var(--s-3) 0 var(--s-4); }
+    .hero__lede { font-size: var(--t-3); color: var(--muted); max-width: 46ch; }
+    .hero__cta { display: flex; gap: var(--s-5); align-items: center; flex-wrap: wrap; margin-top: var(--s-5); }
+    .btn--lg { font-size: var(--t-2); padding: 14px 22px; min-height: 52px; gap: var(--s-3); }
+    .hero__alt { font-family: var(--font-mono); font-size: var(--t-1); color: var(--muted); }
+    .hero__alt:hover { color: var(--accent); }
+    .hero__sub { margin-top: var(--s-4); color: var(--muted); }
+    .howflow { margin-top: var(--s-5); }
+    .wins { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); padding-bottom: var(--s-6); }
+    .win { display: grid; gap: var(--s-2); text-decoration: none; color: inherit; align-content: start; }
+    .win:hover { text-decoration: none; } .win:hover::before, .win:hover::after { border-color: var(--accent); }
+    .win__i { color: var(--accent); } .win__h { font-family: var(--font-display); font-size: var(--t-3); font-weight: var(--w-semi); }
+    .win .readout { color: var(--muted); } .win:hover .readout { color: var(--accent); }
+    @media (max-width: 760px) { .wins { grid-template-columns: 1fr; } }
+
+    /* THE DEMO — recorded contrast, live try, retrieval proof */
+    .demo__sub { max-width: 68ch; margin-top: var(--s-4); }
+    .demo__ai { margin-top: var(--s-5); }
+    .aifix__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-top: var(--s-4); }
+    .aifix__col { border: var(--hair) solid var(--hairline); border-top-width: var(--hair-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; }
+    .aifix__col--bad { border-top-color: var(--danger, #e5484d); } .aifix__col--good { border-top-color: var(--success); }
+    .aifix__h { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+    .aifix__tag { font-family: var(--font-mono); font-size: var(--t-1); font-weight: var(--w-med); padding: 2px 8px; border: var(--hair) solid var(--danger, #e5484d); color: var(--danger, #e5484d); }
+    .aifix__tag--good { border-color: var(--success); color: var(--success); }
+    .aifix__ans { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--t-1); line-height: 1.6; max-height: 260px; overflow: auto; margin: 0; color: var(--text); background: var(--surface); padding: var(--s-3); }
+    .aifix__verdict { font-size: var(--t-1); } .aifix__verdict--bad { color: var(--danger, #e5484d); } .aifix__verdict--good { color: var(--success); }
+    .aifix__col a { text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 760px) { .aifix__cols { grid-template-columns: 1fr; } }
+
+    .demo__try { margin-top: var(--s-6); display: grid; gap: var(--s-3); }
+    .demo__trylab .id { color: var(--accent); }
+    .hero__searchbar { display: flex; align-items: center; gap: var(--s-3); border: var(--hair) solid var(--accent); padding: var(--s-3) var(--s-4); color: var(--muted); }
+    .hero__qin { flex: 1; background: none; border: 0; color: var(--text); font-size: var(--t-3); outline: none; font-family: var(--font-sans); }
+    /* reserve the answer's space so filling it never shifts the page below */
+    .hero__ans { min-height: 360px; }
+    .hero__ans:empty { border: var(--hair) dashed var(--hairline); display: grid; place-items: center; }
+    .hero__ans:empty::after { content: "type above — the engine loads on your first keystroke"; color: var(--muted); font-family: var(--font-mono); font-size: var(--t-1); }
+    .hero__ans .ac { gap: var(--s-3); } .hero__ans .ac__graph { height: 220px; }
+    @media (max-width: 900px) { .hero__ans { min-height: 320px; } }
+
+    .demo__proof { margin-top: var(--s-6); }
+    .hero__viz { padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 600px; position: sticky; top: var(--s-6); }
+    .hero__viz-head { padding: var(--s-3) var(--s-4); border-bottom: var(--hair) solid var(--hairline); }
+    .hero__canvas { flex: 1; width: 100%; min-height: 0; overflow: hidden; position: relative; }
+    .hero__canvas canvas { width: 100%; height: 100%; display: block; }
+    @media (max-width: 900px) { .hero__viz { position: static; height: 420px; } }
+    .hero__cap { padding: var(--s-2) var(--s-4); border-top: var(--hair) solid var(--hairline); color: var(--accent); }
+    .hero__ns { padding: var(--s-5); }
+    .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-top: var(--s-4); }
+    .bad .codeblock, .good .codeblock { margin-top: var(--s-3); }
+    .proof__kw { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-2); font-size: var(--t-1); }
+    .proof__cav { margin-top: var(--s-3); font-size: var(--t-1); border-left: var(--hair-2) solid var(--warning); padding-left: var(--s-3); }
+    .good a.readout { display: inline-block; margin-top: var(--s-3); color: var(--accent); }
+    .bad { border-color: var(--hairline); } .good { border-color: color-mix(in srgb, var(--accent) 40%, var(--hairline)); }
+
+    /* WHAT ONLY A GRAPH ANSWERS + benchmark stat tile */
+    .graphans { display: grid; grid-template-columns: 1.6fr 0.9fr; gap: var(--s-5); margin-top: var(--s-5); align-items: start; }
+    .qa, .faq { display: grid; gap: var(--s-2); }
+    .faq { margin-top: var(--s-4); }
+    .qa__row summary, .faq__row summary { display: flex; justify-content: space-between; gap: var(--s-4); cursor: pointer; align-items: baseline; font-weight: var(--w-med); list-style: none; }
+    .qa__row summary::-webkit-details-marker, .faq__row summary::-webkit-details-marker { display: none; }
+    .qa__t { color: var(--muted); flex: none; }
+    .qa__body { margin-top: var(--s-4); display: grid; gap: var(--s-3); }
+    .qa__res { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-2); font-size: var(--t-1); }
+    details[open] summary .qa__q { color: var(--accent); }
+    .statile { display: grid; gap: var(--s-3); align-content: start; position: sticky; top: var(--s-6); }
+    .statile__big { font-size: 3.4rem; color: var(--accent); line-height: 1; }
+    .statile__delta { color: var(--accent); }
+    .statile__bars { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+    .statbar { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: var(--s-3); }
+    .statbar__k { font-family: var(--font-mono); font-size: var(--t-0); color: var(--muted); }
+    .bar { height: 12px; background: var(--surface-2); border: var(--hair) solid var(--hairline); position: relative; }
+    .bar__fill { position: absolute; inset: 0 auto 0 0; transition: width var(--d-4) var(--ease-out); }
+    .bar__kw { background: repeating-linear-gradient(90deg, var(--hairline-strong) 0 6px, transparent 6px 8px); }
+    .bar__gr { background: var(--accent); }
+    .statile a.readout { color: var(--accent); }
+    .statile__repro { margin-top: var(--s-1); }
+    @media (max-width: 900px) { .graphans { grid-template-columns: 1fr; } .statile { position: static; } }
+
+    .faq__head { margin-top: var(--s-7); font-size: var(--t-3); }
+    .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); margin-top: var(--s-5); }
+    .pack { text-decoration: none; color: inherit; display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--d-2) var(--ease); }
+    .pack:hover { text-decoration: none; }
+    .pack:hover::before, .pack:hover::after { border-color: var(--accent); }
+    .pack__name { font-size: var(--t-3); font-weight: var(--w-semi); }
+    .pack__stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2) var(--s-4); margin: 0; }
+    .pack__stats dt { font-size: var(--t-0); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .pack__stats dd { margin: 0; font-size: var(--t-2); }
+    .pack__lic { width: fit-content; }
+    .install { margin-top: var(--s-5); }
+    .tabpanel { display: grid; gap: var(--s-3); padding-top: var(--s-4); }
+    .tabpanel[hidden] { display: none; }
+    .install__note { padding: 0 var(--s-4) var(--s-3); }
+    @media (max-width: 900px) {
+      .hero, .cols2, .packs { grid-template-columns: 1fr; }
+      .hero__viz { min-height: 320px; }
+    }
+  </style>
+</Base>

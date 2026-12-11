@@ -1,0 +1,314 @@
+{
+"pack": "drizzle",
+"items": [
+{
+"q": "how do I add a CLI argument?",
+"ms": 64.65,
+"hits": [
+{
+"id": "e2bbaaf453b1:_top",
+"heading": "Drizzle ORM - Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"page": "Drizzle ORM - Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/railway-tailscale-existing-project",
+"score": 5
+},
+{
+"id": "e2bbaaf453b1:add-private-access-to-drizzle-studio-gateway-or-a-database-on-railway-with-tailscale",
+"heading": "Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"page": "Drizzle ORM - Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/railway-tailscale-existing-project#add-private-access-to-drizzle-studio-gateway-or-a-database-on-railway-with-tailscale",
+"score": 5
+},
+{
+"id": "e2bbaaf453b1:add-the-tailscale-service",
+"heading": "Add the Tailscale service",
+"page": "Drizzle ORM - Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/railway-tailscale-existing-project#add-the-tailscale-service",
+"score": 5
+},
+{
+"id": "0111421b994a:add-the-drizzle-skill",
+"heading": "Add the Drizzle skill",
+"page": "Drizzle ORM - Drizzle Kit MCP server",
+"url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#add-the-drizzle-skill",
+"score": 4
+},
+{
+"id": "23d5a55991f4:optional-manage-migrations-with-supabase-cli",
+"heading": "Optional: manage migrations with Supabase CLI",
+"page": "Drizzle ORM - Drizzle with Supabase Database",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-supabase#optional-manage-migrations-with-supabase-cli",
+"score": 4
+}
+],
+"top": {
+"heading": "Drizzle ORM - Add private access to Drizzle Studio, Gateway or a database on Railway with Tailscale",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/railway-tailscale-existing-project",
+"text": "",
+"code": [],
+"caveats": []
+},
+"expand": {
+"links": [],
+"related_caveats": [
+{
+"caveat": null,
+"symbol": null
+}
+],
+"prereqs": []
+}
+},
+{
+"q": "how do I give a CLI argument a default value?",
+"ms": 103.97,
+"hits": [
+{
+"id": "54f0bb6c793d:_top",
+"heading": "Drizzle ORM - SQL Timestamp as a default value",
+"page": "Drizzle ORM - SQL Timestamp as a default value",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/timestamp-default-value",
+"score": 10
+},
+{
+"id": "54f0bb6c793d:sql-timestamp-as-a-default-value",
+"heading": "SQL Timestamp as a default value",
+"page": "Drizzle ORM - SQL Timestamp as a default value",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/timestamp-default-value#sql-timestamp-as-a-default-value",
+"score": 10
+},
+{
+"id": "73afb9aa6571:_top",
+"heading": "Drizzle ORM - Empty array as a default value",
+"page": "Drizzle ORM - Empty array as a default value",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/empty-array-default-value",
+"score": 10
+},
+{
+"id": "73afb9aa6571:empty-array-as-a-default-value",
+"heading": "Empty array as a default value",
+"page": "Drizzle ORM - Empty array as a default value",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/empty-array-default-value#empty-array-as-a-default-value",
+"score": 10
+},
+{
+"id": "0fe0db63f2a0:default-value",
+"heading": "Default value",
+"page": "Drizzle ORM - CockroachDB column types",
+"url": "https://orm.drizzle.team/docs/cockroach/column-types#default-value",
+"score": 8
+}
+],
+"top": {
+"heading": "Drizzle ORM - SQL Timestamp as a default value",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/timestamp-default-value",
+"text": "",
+"code": [],
+"caveats": []
+},
+"expand": {
+"links": [],
+"related_caveats": [
+{
+"caveat": null,
+"symbol": null
+}
+],
+"prereqs": []
+}
+},
+{
+"q": "how do I read a CLI argument from an environment variable?",
+"ms": 85.07,
+"hits": [
+{
+"id": "99febf780d1b:setup-connection-string-variable",
+"heading": "Setup connection string variable",
+"page": "Drizzle ORM - Drizzle with Node.js and PostgreSQL on Railway",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/node-railway-pg#setup-connection-string-variable",
+"score": 5
+},
+{
+"id": "fb011759b308:setup-connection-string-variable",
+"heading": "Setup connection string variable",
+"page": "Drizzle ORM - Drizzle with Bun and PostgreSQL on Railway",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/bun-railway-pg#setup-connection-string-variable",
+"score": 5
+},
+{
+"id": "1a5098e9ace7:setup-connection-string-variable",
+"heading": "Setup connection string variable",
+"page": "Drizzle ORM - Todo App with Neon Postgres",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-nextjs-neon#setup-connection-string-variable",
+"score": 4
+},
+{
+"id": "2795e9af2d28:setup-connection-string-variable",
+"heading": "Setup connection string variable",
+"page": "Drizzle ORM - Drizzle with Neon Postgres",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-neon#setup-connection-string-variable",
+"score": 4
+},
+{
+"id": "545afaa0de8e:setup-connection-string-variable",
+"heading": "Setup connection string variable",
+"page": "Drizzle ORM - Drizzle with Netlify Edge Functions and Neon Postgres",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/drizzle-with-netlify-edge-functions-neon#setup-connection-string-variable",
+"score": 4
+}
+],
+"top": {
+"heading": "Setup connection string variable",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/node-railway-pg#setup-connection-string-variable",
+"text": "Create a .env file in the root of your project and add the DATABASE_URL environment variable. Use the public connection string from Railway: This .env file is for local development only. When deploying to Railway, you will configure the DATABASE_URL environment variable separately in the Railway dashboard using a service reference variable.",
+"code": [
+{
+"code": "DATABASE_URL=postgresql://postgres:password@region.railway.app:port/railway\n",
+"lang": ""
+}
+],
+"caveats": []
+},
+"expand": {
+"links": [],
+"related_caveats": [
+{
+"caveat": null,
+"symbol": null
+}
+],
+"prereqs": []
+}
+},
+{
+"q": "how do I add help text to a CLI argument?",
+"ms": 105.02,
+"hits": [
+{
+"id": "0111421b994a:add-the-drizzle-skill",
+"heading": "Add the Drizzle skill",
+"page": "Drizzle ORM - Drizzle Kit MCP server",
+"url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#add-the-drizzle-skill",
+"score": 5
+},
+{
+"id": "d85bc70a74cb:add-the-drizzle-skill",
+"heading": "Add the Drizzle skill",
+"page": "Drizzle ORM - Drizzle Kit MCP server",
+"url": "https://orm.drizzle.team/docs/drizzle-kit-mcp#add-the-drizzle-skill",
+"score": 5
+},
+{
+"id": "15a0d55a8985:postgresql-full-text-search",
+"heading": "PostgreSQL full-text search",
+"page": "Drizzle ORM - PostgreSQL full-text search",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/postgresql-full-text-search#postgresql-full-text-search",
+"score": 6
+},
+{
+"id": "c0ca1cb79a98:full-text-search-with-generated-columns",
+"heading": "Full-text search with Generated Columns",
+"page": "Drizzle ORM - Full-text search with Generated Columns",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/full-text-search-with-generated-columns#full-text-search-with-generated-columns",
+"score": 6
+},
+{
+"id": "15a0d55a8985:_top",
+"heading": "Drizzle ORM - PostgreSQL full-text search",
+"page": "Drizzle ORM - PostgreSQL full-text search",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/postgresql-full-text-search",
+"score": 5
+}
+],
+"top": {
+"heading": "Add the Drizzle skill",
+"url": "https://orm.drizzle.team/docs/cockroach/drizzle-kit-mcp#add-the-drizzle-skill",
+"text": "Add the Drizzle skill to help your agent choose a migration workflow, handle rename decisions and interpret results. Install the skill from your project\u2019s Drizzle Kit, then ask your agent to use it: For tool arguments and response details, see the MCP reference.",
+"code": [
+{
+"code": "Use the Drizzle skill and MCP server. In src/db/schema.ts, rename\nusers.full_name to users.display_name and generate a migration.\nShow me the SQL before applying anything to the database.\n",
+"lang": ""
+}
+],
+"caveats": []
+},
+"expand": {
+"links": [
+"Drizzle ORM - Drizzle agent skills"
+],
+"related_caveats": [
+{
+"caveat": null,
+"symbol": null
+}
+],
+"prereqs": []
+}
+},
+{
+"q": "what is typer.Option?",
+"ms": 41.55,
+"hits": [
+{
+"id": "c3b10c65da85:_top",
+"heading": "Drizzle ORM - Seeding using 'with' option",
+"page": "Drizzle ORM - Seeding using 'with' option",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/seeding-using-with-option",
+"score": 5
+},
+{
+"id": "c3b10c65da85:seeding-using-with-option",
+"heading": "Seeding using 'with' option",
+"page": "Drizzle ORM - Seeding using 'with' option",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/seeding-using-with-option#seeding-using-with-option",
+"score": 5
+},
+{
+"id": "c89722d70ffd:options",
+"heading": "Options",
+"page": "Drizzle ORM - Overview",
+"url": "https://orm.drizzle.team/docs/cockroach/seed-overview#options",
+"score": 4
+},
+{
+"id": "1707cf4b5440:batch-options",
+"heading": "Batch options",
+"page": "Drizzle ORM - Batch",
+"url": "https://orm.drizzle.team/docs/batch-api#batch-options",
+"score": 3
+},
+{
+"id": "99febf780d1b:option-1-one-click-deployment-recommended",
+"heading": "Option 1: One-click deployment (recommended)",
+"page": "Drizzle ORM - Drizzle with Node.js and PostgreSQL on Railway",
+"url": "https://orm.drizzle.team/docs/cockroach/tutorials/node-railway-pg#option-1-one-click-deployment-recommended",
+"score": 3
+}
+],
+"top": {
+"heading": "Drizzle ORM - Seeding using 'with' option",
+"url": "https://orm.drizzle.team/docs/cockroach/guides/seeding-using-with-option",
+"text": "",
+"code": [],
+"caveats": []
+},
+"expand": {
+"links": [],
+"related_caveats": [
+{
+"caveat": null,
+"symbol": null
+}
+],
+"prereqs": []
+}
+},
+{
+"q": "how do I use typer.run?",
+"ms": 20.41,
+"hits": [],
+"top": null,
+"expand": null
+}
+]
+}

@@ -1,0 +1,81 @@
+---
+// build -> pack -> walk, animated in the blob-tracking style.
+// If `lottieSrc` (a .lottie/.json) is provided, a dotLottie player is lazy-loaded
+// and replaces the SVG; otherwise the SVG/CSS animation runs. Reduced motion: static.
+import Icon from "./Icon.astro";
+export interface Props { lottieSrc?: string | null; }
+const { lottieSrc = null } = Astro.props;
+const stages = [
+  { icon: "build", k: "build", label: "crawl + parse", sub: "map & scrape → IR", id: "01" },
+  { icon: "pack", k: "pack", label: "one .rl graph", sub: "nodes + edges", id: "02" },
+  { icon: "graph", k: "walk", label: "agent walks it", sub: "find → expand → caveat", id: "03" },
+];
+---
+<figure class="flow" data-lottie={lottieSrc ?? undefined} role="group" aria-label="How Stacks works: crawl and parse a docs site, pack it as one Relate graph, then the agent walks the graph.">
+  <div class="flow__svg" aria-hidden="true">
+    <div class="flow__row">
+      {stages.map((s, i) => (
+        <>
+          <div class={`flow__stage lframe full s${i}`}>
+            <span class="flow__mark" aria-hidden="true"></span>
+            <span class="icn-host flow__icon"><Icon name={s.icon} size={28} /></span>
+            <div class="flow__txt">
+              <div class="flow__label mono">{s.label}</div>
+              <div class="flow__sub readout"><span class="id">{s.id}</span> · {s.sub}</div>
+            </div>
+          </div>
+          {i < stages.length - 1 && (
+            <div class="flow__link" aria-hidden="true">
+              <svg viewBox="0 0 120 24" preserveAspectRatio="none" width="100%" height="24">
+                <line x1="2" y1="12" x2="118" y2="12" stroke="var(--hairline-strong)" stroke-width="1" />
+                <circle class="flow__pulse" r="3" fill="var(--accent)"><animateMotion dur="1.6s" begin={`${i * 0.5}s`} repeatCount="indefinite" path="M2 12 L118 12" /></circle>
+              </svg>
+            </div>
+          )}
+        </>
+      ))}
+    </div>
+  </div>
+</figure>
+<style>
+  .flow { margin: 0; }
+  .flow__row { display: flex; align-items: center; gap: var(--s-2); }
+  .flow__stage { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4); min-width: 0; }
+  .flow__icon { color: var(--accent); flex: none; }
+  .flow__label { font-size: var(--t-1); color: var(--text); font-weight: var(--w-med); }
+  .flow__sub { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+  .flow__mark { position: absolute; top: 6px; right: 6px; width: 5px; height: 5px; background: var(--accent); }
+  .flow__link { flex: 0 0 56px; }
+  .flow__pulse { opacity: 0.9; }
+  .flow__stage::after {
+    content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+    background: linear-gradient(90deg, transparent, var(--accent-dim), transparent);
+    animation: flow-scan 3s var(--ease) infinite; animation-delay: calc(var(--i, 0) * 0.4s);
+  }
+  .flow__stage.s0 { --i: 0; } .flow__stage.s1 { --i: 1; } .flow__stage.s2 { --i: 2; }
+  @keyframes flow-scan { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  @media (max-width: 680px) {
+    .flow__row { flex-direction: column; align-items: stretch; }
+    .flow__link { flex: 0 0 24px; transform: rotate(90deg); align-self: center; width: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flow__pulse { display: none; }
+    .flow__stage::after { animation: none; opacity: 0.4; }
+  }
+</style>
+<script>
+  // Swap to a real dotLottie player only if an asset was provided AND motion is allowed.
+  const el = document.querySelector<HTMLElement>(".flow[data-lottie]");
+  const src = el?.dataset.lottie;
+  const okMotion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (el && src && okMotion) {
+    import("https://esm.sh/@lottiefiles/dotlottie-web@0.33.0")
+      .then(({ DotLottie }) => {
+        const c = document.createElement("canvas");
+        c.width = 640; c.height = 120; c.style.width = "100%"; c.setAttribute("aria-hidden", "true");
+        el.querySelector(".flow__svg")?.replaceWith(c);
+        new DotLottie({ canvas: c, src, autoplay: true, loop: true });
+      })
+      .catch(() => {/* keep SVG */});
+  }
+</script>

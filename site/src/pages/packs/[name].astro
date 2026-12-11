@@ -1,0 +1,26 @@
+---
+// /packs/<name> now redirects into the unified "try it" page (one page, graph-first).
+import packs from "../../data/packs.json";
+export function getStaticPaths() {
+  return (packs as any[]).map((p) => ({ params: { name: p.name } }));
+}
+const { name } = Astro.params;
+const to = `/app?pack=${name}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <link rel="canonical" href={to} />
+    <meta name="robots" content="noindex, follow" />
+    <title>Opening the {name} pack in the Stacks workbench…</title>
+  </head>
+  <body>
+    <main>
+      <h1>This page moved</h1>
+      <p><a href={to}>Open the {name} docs graph in the Stacks workbench →</a></p>
+    </main>
+  </body>
+</html>

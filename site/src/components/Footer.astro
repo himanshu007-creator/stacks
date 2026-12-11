@@ -1,0 +1,42 @@
+---
+import { ext } from "../lib/links";
+const updated = new Date().toISOString().slice(0, 10);
+---
+<footer class="ft">
+  <div class="wrap ft__in">
+    <div>
+      <div class="mono ft__brand"><span style="color:var(--accent)">[</span>stacks<span style="color:var(--accent)">]</span></div>
+      <p class="muted ft__tag">Docs sites as Relate graph packs your agent can walk.</p>
+    </div>
+    <nav class="ft__cols" aria-label="Footer">
+      <div>
+        <div class="eyebrow">product</div>
+        <a href="/app">try it</a><a href="/benchmark">benchmark</a><a href="/judges">judges</a>
+      </div>
+      <div>
+        <div class="eyebrow">docs</div>
+        <a href="/docs">quick start</a><a href="/docs#cli">cli</a><a href="/docs#mcp">mcp setup</a>
+      </div>
+      <div>
+        <div class="eyebrow">built on</div>
+        <a href={ext.relate} rel="noopener">relate</a>
+        <a href={ext.contextdev} rel="noopener">context.dev</a>
+        <a href={ext.repo} rel="noopener">github</a>
+      </div>
+    </nav>
+  </div>
+  <div class="wrap ft__meta mono">
+    <span>built by <a href={ext.author} rel="noopener">@himanshu007-creator</a> · MIT · packs carry their source licence</span>
+    <span>last updated <time datetime={updated}>{updated}</time></span>
+  </div>
+</footer>
+<style>
+  .ft { border-top: var(--hair) solid var(--hairline); margin-top: var(--s-10); padding-block: var(--s-8) var(--s-5); }
+  .ft__in { display: flex; justify-content: space-between; gap: var(--s-7); flex-wrap: wrap; }
+  .ft__brand { font-weight: var(--w-semi); }
+  .ft__tag { font-size: var(--t-1); margin-top: var(--s-2); max-width: 32ch; }
+  .ft__cols { display: flex; gap: var(--s-7); flex-wrap: wrap; }
+  .ft__cols a { display: block; font-family: var(--font-mono); font-size: var(--t-1); color: var(--muted); margin-top: var(--s-2); }
+  .ft__cols a:hover { color: var(--accent); text-decoration: none; }
+  .ft__meta { display: flex; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-6); padding-top: var(--s-4); border-top: var(--hair) solid var(--hairline); color: var(--muted); font-size: var(--t-0); flex-wrap: wrap; }
+</style>

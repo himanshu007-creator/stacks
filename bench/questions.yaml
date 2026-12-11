@@ -1,0 +1,104 @@
+# Retrieval benchmark questions. Gold section ids were chosen from each pack's
+# section inventory by meaning, BEFORE running the graph arm (plan 6.4).
+# type: single = answer is the keyword-matching section; multi = answer also
+# needs a linked / adjacent / prerequisite / caveat section nearby in the graph.
+
+relate:
+  - id: r01
+    question: How do I open a store in Python?
+    type: single
+    gold: ["f773d33b3eb2:open-a-store"]
+  - id: r02
+    question: How do I read results back with parameters in Python?
+    type: single
+    gold: ["f773d33b3eb2:read-it-back-with-parameters"]
+  - id: r03
+    question: How do I connect relate over MCP to Claude Code?
+    type: single
+    gold: ["727e6def7432:claude-code"]
+  - id: r04
+    question: How do I back up a single-file store?
+    type: single
+    gold: ["77f7efb7e6d3:back-up-a-single-file-store"]
+  - id: r05
+    question: How do I create the memory store for agent memory?
+    type: single
+    gold: ["32ea45b7195e:create-the-memory-store"]
+  - id: r06
+    question: How do I open the MCP surface read-only?
+    type: single
+    gold: ["83243afe65bd:open-the-mcp-surface-read-only"]
+  - id: r07
+    question: After opening a store in Python, how do I change data in a transaction?
+    type: multi
+    gold: ["f773d33b3eb2:open-a-store", "f773d33b3eb2:change-it-in-a-transaction"]
+  - id: r08
+    question: What are the rules when one process is the writer?
+    type: multi
+    gold: ["80a4ba0d4473:one-process-one-writer-path", "80a4ba0d4473:write-write-conflicts-and-retry"]
+  - id: r09
+    question: How do I read a store read-only while a writer keeps committing?
+    type: multi
+    gold: ["32a7c680cd6d:follow-a-writer-s-commits", "32a7c680cd6d:choose-a-freshness"]
+  - id: r10
+    question: What should I do before a write when driving relate from an agent?
+    type: multi
+    gold: ["b433aeff75ee:back-up-before-a-write", "b433aeff75ee:open-the-store-read-only"]
+  - id: r11
+    question: Should I use a single-file or a directory store layout?
+    type: multi
+    gold: ["935a4c690c4d:choose-a-store-layout", "935a4c690c4d:create-a-single-file-store"]
+  - id: r12
+    question: How do I run relate in the browser and open a store there?
+    type: multi
+    gold: ["95cb887d9996:run-relate-in-the-browser", "95cb887d9996:open-a-store"]
+
+typer:
+  - id: t01
+    question: How do I add a CLI argument?
+    type: single
+    gold: ["d0e29612d60d:cli-arguments"]
+  - id: t02
+    question: How do I give a CLI argument a default value?
+    type: single
+    gold: ["cd7a86b2b365:cli-arguments-with-default"]
+  - id: t03
+    question: How do I read a CLI argument from an environment variable?
+    type: single
+    gold: ["b355b9c0522b:cli-arguments-with-environment-variables"]
+  - id: t04
+    question: How do I add help text to a CLI argument?
+    type: single
+    gold: ["b5e4b19f4332:help-text-for-cli-arguments"]
+  - id: t05
+    question: What is typer.Option in the API reference?
+    type: single
+    gold: ["88fa7ec16bfc:typer-option"]
+  - id: t06
+    question: What is typer.Argument in the API reference?
+    type: single
+    gold: ["88fa7ec16bfc:typer-argument"]
+  - id: t07
+    question: How do I use typer.run to run a single command?
+    type: single
+    gold: ["f762fe25e456:typer-run"]
+  - id: t08
+    question: Show an example with two subcommands.
+    type: single
+    gold: ["d91bb8a64c8d:an-example-with-two-subcommands"]
+  - id: t09
+    question: How do I hide an env var from the help text for a CLI argument?
+    type: multi
+    gold: ["b355b9c0522b:hide-an-env-var-from-the-help-text", "b355b9c0522b:cli-arguments-with-environment-variables"]
+  - id: t10
+    question: How do I set a custom metavar for a CLI argument's help?
+    type: multi
+    gold: ["b5e4b19f4332:custom-help-name-metavar", "b5e4b19f4332:help-text-for-cli-arguments"]
+  - id: t11
+    question: How do I group CLI arguments into help panels?
+    type: multi
+    gold: ["b5e4b19f4332:cli-argument-help-panels", "b5e4b19f4332:cli-arguments-with-help"]
+  - id: t12
+    question: How do I install Typer without prompts for AI development?
+    type: single
+    gold: ["15715ab9855b:install-without-prompts"]

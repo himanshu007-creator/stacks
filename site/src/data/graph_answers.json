@@ -1,0 +1,68 @@
+[
+{
+"q": "Which examples use a deprecated symbol?",
+"cypher": "MATCH (c:CodeBlock)-[:USES]->(y:Symbol)-[:DEPRECATED_BY]->(r:Symbol)\nMATCH (s:Section)-[:HAS_CODE]->(c)\nRETURN y.name, r.name, s.url",
+"rows": [
+{
+"deprecated": "forJsonSelect",
+"use_instead": "codec",
+"section": "TS-doc for type definitions",
+"url": "https://orm.drizzle.team/docs/custom-types#ts-doc-for-type-definitions"
+},
+{
+"deprecated": "fromJson",
+"use_instead": "codec",
+"section": "TS-doc for type definitions",
+"url": "https://orm.drizzle.team/docs/custom-types#ts-doc-for-type-definitions"
+}
+]
+},
+{
+"q": "What warnings apply to `is()`?",
+"cypher": "MATCH (y:Symbol {norm:$norm})<-[:ABOUT]-(k:Caveat)\nRETURN k.kind, k.text",
+"rows": [
+{
+"kind": "note",
+"text": "Note that the `withPagination` function is generic, which allows you to modify the result type of the query builder inside it, for example by adding a join:"
+},
+{
+"kind": "note",
+"text": "Note: This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`"
+},
+{
+"kind": "note",
+"text": "Note: This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`"
+},
+{
+"kind": "note",
+"text": "Note that the `withPagination` function is generic, which allows you to modify the result type of the query builder inside it, for example by adding a join:"
+}
+]
+},
+{
+"q": "Which pages are orphans (nothing links in)?",
+"cypher": "MATCH (p:Page) WHERE NOT (()-[:LINKS_TO]->(p))\nRETURN p.title, p.url",
+"rows": [
+{
+"title": "Drizzle ORM - undefined",
+"url": "https://orm.drizzle.team/docs/faq"
+},
+{
+"title": "Drizzle ORM - JIT mappers",
+"url": "https://orm.drizzle.team/docs/cockroach/jit-mappers"
+},
+{
+"title": "Drizzle ORM - Why Drizzle?",
+"url": "https://orm.drizzle.team/docs/cockroach/overview"
+},
+{
+"title": "Drizzle ORM - Web and mobile",
+"url": "https://orm.drizzle.team/docs/cockroach/kit-web-mobile"
+},
+{
+"title": "Drizzle ORM - Aliases",
+"url": "https://orm.drizzle.team/docs/aliases"
+}
+]
+}
+]
